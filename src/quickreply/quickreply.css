@@ -1,0 +1,200 @@
+/**
+ * WhatsApp Xtra
+ * Copyright (c) 2026 Vinicius Rossi (https://github.com/devbyrossi)
+ * Licensed under the MIT License. See LICENSE file for details.
+ */
+*{box-sizing:border-box;margin:0;padding:0}
+/* A janela e limitada pela area de trabalho; quando a pilha passa disso, ela
+   rola em vez de ter o conteudo cortado pela borda da janela. */
+html,body{background:transparent;overflow:hidden;height:100%}
+body{overflow-y:auto;scrollbar-width:thin}
+body{
+  font:13px/1.45 "Segoe UI",Roboto,Ubuntu,Helvetica,Arial,sans-serif;
+  color:#e9edef;user-select:none;-webkit-user-select:none;
+}
+.hidden{display:none!important}
+
+:root{
+  --accent:#25D366;
+  --card:#1b262d;
+  --card-2:#22303a;
+  --line:rgba(255,255,255,.07);
+  --fg:#e9edef;
+  --fg2:#93a3ad;
+  --danger:#f15c6d;
+}
+
+/* A pilha cresce para cima: o card mais novo fica embaixo, perto do cursor. */
+#stack{display:flex;flex-direction:column;gap:10px;padding:8px}
+
+.card{
+  position:relative;
+  background:linear-gradient(180deg,var(--card-2) 0%,var(--card) 100%);
+  border:1px solid var(--line);
+  border-radius:16px;
+  padding:13px 14px 12px;
+  display:flex;flex-direction:column;gap:10px;
+  /* A janela e transparente e recorta sombras fora do seu limite, gerando
+     um retangulo escuro ao redor do card. A borda ja define o card sozinha. */
+  box-shadow:none;
+  animation:in .22s cubic-bezier(.22,1,.36,1);
+  -webkit-app-region:drag;
+}
+/* Faixa de destaque na borda esquerda: identifica o app sem poluir o card. */
+.card::before{
+  content:'';position:absolute;left:0;top:14px;bottom:14px;width:3px;
+  border-radius:0 3px 3px 0;background:var(--accent);opacity:.9;
+}
+@keyframes in{from{opacity:0;transform:translateY(12px) scale(.98)}}
+
+/* ---------------------------------------------------------------- header --- */
+header{display:flex;align-items:center;gap:11px;-webkit-app-region:drag}
+.avatar{
+  width:40px;height:40px;flex:0 0 40px;border-radius:50%;
+  background:#2c3a44;display:grid;place-items:center;color:#8aa0ad;
+  box-shadow:0 0 0 2px rgba(37,211,102,.22);
+  position:relative;
+}
+/* O overflow ficava no proprio avatar; agora e a foto que se recorta, para o
+   selo da conta poder passar da borda. */
+.avatar>img,.avatar>span{border-radius:50%;overflow:hidden}
+.avatar>img{width:100%;height:100%;object-fit:cover;display:block}
+.avatar svg{width:21px;height:21px}
+.acc-badge{
+  position:absolute;right:-3px;bottom:-3px;width:18px;height:18px;border-radius:50%;
+  overflow:hidden;background:var(--acc,#25D366);border:2px solid #111b21;
+  display:grid;place-items:center;
+}
+.acc-badge img{width:100%;height:100%;object-fit:cover;display:block}
+.acc-badge i{font-style:normal;font-size:9px;font-weight:700;color:#04140b}
+
+.head-text{flex:1;min-width:0}
+.head-text b{
+  display:block;font-size:14px;font-weight:600;letter-spacing:.1px;color:#fff;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+}
+.head-text .sub{
+  display:inline-block;margin-top:2px;font-size:10.5px;font-weight:600;
+  color:var(--accent);background:rgba(37,211,102,.13);
+  padding:1px 7px;border-radius:9px;letter-spacing:.2px;
+}
+
+.icon-btn{
+  -webkit-app-region:no-drag;background:transparent;border:0;color:var(--fg2);
+  cursor:pointer;width:28px;height:28px;border-radius:8px;
+  display:grid;place-items:center;transition:background .15s,color .15s;
+}
+.icon-btn:hover{color:#fff;background:rgba(255,255,255,.09)}
+.icon-btn:active{background:rgba(255,255,255,.14)}
+.icon-btn svg{width:16px;height:16px;display:block}
+
+/* ------------------------------------------------------------------ body --- */
+/* Balao de mensagem recebida: canto superior esquerdo reto, como no WhatsApp. */
+.bubble{
+  align-self:flex-start;max-width:100%;
+  background:#111b21;border-radius:0 7px 7px 7px;
+  padding:8px 10px 7px 12px;position:relative;
+  box-shadow:0 1px 1px rgba(0,0,0,.28);
+}
+/* Pequena ponta do balão recebido, igual à mensagem do WhatsApp. */
+.bubble::before{
+  content:'';position:absolute;left:-5px;top:0;width:7px;height:10px;
+  background:#111b21;clip-path:polygon(100% 0,100% 100%,0 0);
+}
+/* Mensagens sucessivas da mesma conversa ficam agrupadas no mesmo pop-up. */
+.messages{display:flex;flex-direction:column;align-items:flex-start;gap:4px}
+/* Com midia o balao vira moldura: a imagem ocupa quase tudo. */
+.bubble.has-thumb{padding:4px;border-radius:0 7px 7px 7px}
+
+.thumb{
+  display:block;max-width:100%;max-height:150px;width:auto;height:auto;
+  border-radius:3px 9px 9px 9px;object-fit:contain;
+}
+.bubble.has-thumb .body{padding:6px 7px 2px}
+
+.body{
+  margin:0;padding-right:38px;min-height:18px;font-size:12.9px;line-height:1.45;color:#f1f4f5;
+  display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;
+  word-break:break-word;
+}
+.bubble-time{
+  position:absolute;right:9px;bottom:7px;color:#a4b1b7;
+  font-size:10px;line-height:1;white-space:nowrap;
+}
+
+/* --------------------------------------------------------------- composer --- */
+.row{display:flex;align-items:center;gap:8px;-webkit-app-region:no-drag}
+.reply{
+  flex:1;background:#0f191f;border:1px solid transparent;color:var(--fg);
+  border-radius:22px;padding:10px 14px;font:13px inherit;font-family:inherit;
+  outline:0;min-width:0;transition:border-color .16s,background .16s;
+}
+.reply::placeholder{color:#6d7f8a}
+.reply:focus{border-color:var(--accent);background:#0c151a}
+.send{
+  flex:0 0 38px;height:38px;border-radius:50%;border:0;
+  background:var(--accent);color:#04140b;
+  display:grid;place-items:center;cursor:pointer;
+  transition:transform .12s,filter .15s;
+  box-shadow:0 3px 10px rgba(37,211,102,.32);
+}
+.send:hover{filter:brightness(1.08)}
+.send:active{transform:scale(.93)}
+.send:disabled{opacity:.4;cursor:not-allowed;box-shadow:none}
+.send svg{width:18px;height:18px}
+
+/* ------------------------------------------------------------------ foot --- */
+.foot{justify-content:space-between;font-size:11.5px;padding-left:2px}
+.link{
+  background:#1f8f68;border:1px solid rgba(94,224,165,.32);color:#fff;cursor:pointer;
+  font:600 11.5px inherit;font-family:inherit;padding:6px 10px;border-radius:8px;
+  box-shadow:0 2px 7px rgba(0,0,0,.2);transition:background .15s,transform .12s;
+}
+.link:hover{background:#25a778}
+.link:active{transform:translateY(1px)}
+.status{color:var(--fg2);font-size:11.5px}
+.status.ok{color:var(--accent);font-weight:600}
+.status.err{color:var(--danger);font-weight:600}
+
+/* ----------------------------------------------------------------- emoji --- */
+.emoji-panel{
+  -webkit-app-region:no-drag;display:none;
+  background:#0f191f;border:1px solid var(--line);
+  border-radius:12px;padding:7px;max-height:124px;overflow-y:auto;
+  grid-template-columns:repeat(9,1fr);gap:2px;
+}
+.emoji-panel.open{display:grid;animation:pop .16s ease-out}
+@keyframes pop{from{opacity:0;transform:translateY(-4px)}}
+.emoji-panel button{
+  background:transparent;border:0;cursor:pointer;font-size:18px;line-height:1;
+  padding:5px 0;border-radius:7px;transition:background .12s,transform .12s;
+}
+.emoji-panel button:hover{background:rgba(255,255,255,.1);transform:scale(1.16)}
+.emoji-panel::-webkit-scrollbar{width:7px}
+.emoji-panel::-webkit-scrollbar-thumb{background:#2f3d47;border-radius:7px}
+.emoji-panel::-webkit-scrollbar-track{background:transparent}
+
+/* -------------------------------------------------------------- silenciar --- */
+.mute-panel{
+  -webkit-app-region:no-drag;display:none;
+  background:#0f191f;border:1px solid var(--line);border-radius:12px;padding:8px;
+}
+.mute-panel.open{display:block;animation:pop .16s ease-out}
+.mute-panel .mute-title{
+  font-size:10.5px;color:var(--fg2);padding:1px 4px 7px;
+  text-transform:uppercase;letter-spacing:.5px;font-weight:600;
+}
+.mute-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:5px}
+.mute-grid button{
+  background:#22303a;border:1px solid var(--line);color:var(--fg);cursor:pointer;
+  border-radius:9px;padding:7px 0;font:11.5px inherit;font-family:inherit;font-weight:500;
+  transition:background .14s,border-color .14s;
+}
+.mute-grid button:hover{background:#2d3d48;border-color:rgba(37,211,102,.4)}
+.mute-grid button:active{background:#35464f}
+/* Os campos de duracao livre reusam .reply, mas o raio de composer (22px)
+   fica estranho num campo pequeno: normalizamos dentro do painel. */
+.mute-panel .reply{
+  border-radius:9px;background:#22303a;border:1px solid var(--line);height:30px;
+}
+.mute-panel .reply:focus{border-color:var(--accent);background:#22303a}

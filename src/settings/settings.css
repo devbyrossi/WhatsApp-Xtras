@@ -1,0 +1,95 @@
+/**
+ * WhatsApp Xtra
+ * Copyright (c) 2026 Vinicius Rossi (https://github.com/devbyrossi)
+ * Licensed under the MIT License. See LICENSE file for details.
+ */
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#0b141a;--bg2:#111b21;--bg3:#202c33;--bg4:#2a3942;
+  --fg:#e9edef;--fg2:#8696a0;--accent:#25D366;--danger:#f15c6d;--warn:#ffab00;
+  --border:rgba(134,150,160,.18);--r:11px;
+}
+html,body{height:100%}
+body{
+  display:flex;background:var(--bg);color:var(--fg);overflow:hidden;
+  font:13.5px/1.5 "Segoe UI",Roboto,Ubuntu,Cantarell,Helvetica,Arial,sans-serif;
+}
+
+/* ------------------------------------------------------------- sidebar --- */
+aside{
+  width:212px;flex:0 0 212px;background:var(--bg2);border-right:1px solid var(--border);
+  display:flex;flex-direction:column;padding:18px 0 12px;
+}
+aside h1{font-size:15px;font-weight:400;padding:0 18px 16px;color:var(--fg2)}
+aside h1 b{color:var(--accent);font-weight:700}
+nav{flex:1;overflow-y:auto;padding:0 10px}
+nav button{
+  display:flex;align-items:center;gap:9px;width:100%;text-align:left;background:transparent;
+  border:0;color:var(--fg2);padding:9px 11px;border-radius:9px;font-size:13px;cursor:pointer;
+  transition:.14s;margin-bottom:2px;font-family:inherit;
+}
+nav button:hover{background:var(--bg3);color:var(--fg)}
+nav button.on{background:var(--accent);color:#04140b;font-weight:600}
+nav button i{font-style:normal;width:18px;height:18px;flex:0 0 18px;display:flex;align-items:center;justify-content:center}
+nav button i svg{width:18px;height:18px;stroke:currentColor}
+.ver{padding:10px 18px 0;font-size:11px;color:var(--fg2);border-top:1px solid var(--border)}
+
+/* ---------------------------------------------------------------- main --- */
+main{flex:1;overflow-y:auto;padding:26px 32px 60px}
+main::-webkit-scrollbar{width:9px}
+main::-webkit-scrollbar-thumb{background:var(--bg4);border-radius:9px}
+h2{font-size:19px;font-weight:600;margin-bottom:4px}
+.sub{color:var(--fg2);font-size:12.5px;margin-bottom:20px}
+.group{background:var(--bg2);border:1px solid var(--border);border-radius:var(--r);padding:4px 16px;margin-bottom:16px}
+.group>h3{font-size:12px;text-transform:uppercase;letter-spacing:.5px;color:var(--fg2);padding:14px 0 6px;font-weight:600}
+
+.row{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:12px 0;border-bottom:1px solid var(--border)}
+.group>.row:last-child{border-bottom:0}
+.row .label{flex:1;min-width:0}
+.row .label span{display:block;font-size:13.5px}
+.row .label small{display:block;color:var(--fg2);font-size:11.5px;margin-top:2px}
+.row .ctl{flex:0 0 auto;display:flex;align-items:center;gap:8px}
+.row.stack{flex-direction:column;align-items:stretch}
+.row.stack .ctl{width:100%}
+
+input[type=text],input[type=number],input[type=password],input[type=time],input[type=date],select,textarea{
+  background:var(--bg3);border:1px solid var(--border);color:var(--fg);border-radius:9px;
+  padding:8px 11px;font-size:13px;font-family:inherit;outline:0;transition:border-color .15s;
+}
+input:focus,select:focus,textarea:focus{border-color:var(--accent)}
+input[type=text],input[type=password]{min-width:190px}
+input[type=number]{width:104px}
+select{min-width:170px}
+textarea{width:100%;min-height:96px;resize:vertical;font-family:ui-monospace,Consolas,monospace;font-size:12.5px}
+input[type=color]{width:44px;height:30px;padding:2px;background:var(--bg3);border:1px solid var(--border);border-radius:8px;cursor:pointer}
+input[type=range]{width:170px;accent-color:var(--accent)}
+
+.sw{position:relative;width:40px;height:22px;flex:0 0 40px;background:var(--bg4);border-radius:22px;cursor:pointer;transition:.2s}
+.sw::after{content:'';position:absolute;top:3px;left:3px;width:16px;height:16px;background:#fff;border-radius:50%;transition:.2s}
+.sw.on{background:var(--accent)}
+.sw.on::after{transform:translateX(18px)}
+
+button.btn{
+  background:var(--accent);color:#04140b;border:0;border-radius:9px;padding:8px 15px;
+  font-size:12.5px;font-weight:600;cursor:pointer;font-family:inherit;transition:filter .15s;
+}
+button.btn:hover{filter:brightness(1.1)}
+button.btn.ghost{background:var(--bg4);color:var(--fg)}
+button.btn.danger{background:var(--danger);color:#fff}
+button.btn.sm{padding:5px 11px;font-size:12px}
+
+.card{background:var(--bg3);border:1px solid var(--border);border-radius:10px;padding:12px 14px;margin-bottom:9px}
+.card h4{font-size:13px;margin-bottom:3px;display:flex;align-items:center;gap:7px}
+.card p{color:var(--fg2);font-size:12px;white-space:pre-wrap;word-break:break-word}
+.card .acts{display:flex;gap:6px;margin-left:auto}
+.chip{display:inline-flex;align-items:center;gap:5px;background:var(--bg4);border-radius:20px;padding:3px 10px;font-size:11.5px;margin:2px 4px 2px 0}
+.empty{text-align:center;color:var(--fg2);padding:30px;font-size:12.5px;background:var(--bg2);border:1px dashed var(--border);border-radius:var(--r)}
+.warn{background:rgba(255,171,0,.09);border:1px solid rgba(255,171,0,.35);border-radius:10px;padding:11px 14px;font-size:12.5px;color:#ffd77a;margin-bottom:16px}
+.hint{color:var(--fg2);font-size:11.5px;margin-top:6px}
+code{background:var(--bg3);padding:1px 5px;border-radius:4px;font-size:11.5px;color:var(--accent)}
+
+#toasts{position:fixed;right:18px;bottom:18px;display:flex;flex-direction:column;gap:8px;z-index:50}
+.toast{background:var(--bg3);border:1px solid var(--border);border-left:3px solid var(--accent);border-radius:9px;
+  padding:9px 14px;font-size:12.5px;box-shadow:0 8px 24px rgba(0,0,0,.4);animation:in .2s}
+.toast.err{border-left-color:var(--danger)}
+@keyframes in{from{opacity:0;transform:translateY(8px)}}

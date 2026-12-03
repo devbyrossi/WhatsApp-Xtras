@@ -1,0 +1,53 @@
+<!doctype html>
+<!--
+  WhatsApp Xtra
+  Copyright (c) 2026 Vinicius Rossi (https://github.com/devbyrossi)
+  Licensed under the MIT License. See LICENSE file for details.
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self'; img-src 'self' data:; media-src 'self' data:">
+<title>WhatsApp Xtra</title>
+<link rel="stylesheet" href="shell.css">
+</head>
+<body>
+  <!--
+    A view do WhatsApp cobre a janela inteira; este documento so aparece
+    quando a pagina falha ao carregar. Ele tambem toca os sons de notificacao,
+    porque o processo principal nao tem contexto de audio.
+  -->
+  <!--
+    Este splash substitui a tela de carregamento do proprio WhatsApp: a view so
+    e revelada quando a interface esta montada, entao o usuario ve a marca do
+    Xtra do inicio ao fim, sem a troca de telas.
+  -->
+  <div id="splash">
+    <div class="logo"></div>
+    <h1 id="splash-title">WhatsApp Xtra</h1>
+    <div class="bar"><span></span></div>
+    <p id="loading-label"></p>
+    <p id="splash-encrypted" class="foot">
+      <svg class="lock" viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M7 10V7a5 5 0 0 1 10 0v3"/>
+        <rect x="4.5" y="10" width="15" height="10.5" rx="2.5"/>
+      </svg>
+      <span></span>
+    </p>
+    <small id="splash-version" class="foot"></small>
+  </div>
+
+  <div id="error" class="hidden">
+    <div class="logo small"></div>
+    <h2 id="error-title"></h2>
+    <p id="error-msg"></p>
+    <div class="acts">
+      <button id="btn-retry"></button>
+      <button id="btn-quit" class="ghost"></button>
+    </div>
+    <small id="countdown"></small>
+  </div>
+
+  <script src="shell.js"></script>
+</body>
+</html>

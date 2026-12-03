@@ -1,0 +1,114 @@
+{
+  "name": "whatsapp-xtra",
+  "productName": "WhatsApp Xtra",
+  "version": "1.0.6",
+  "description": "WhatsApp Web desktop client with multiple accounts, scheduling, bulk sending, quick replies, themes, and privacy tools.",
+  "main": "src/main/index.js",
+  "author": {
+    "name": "Vinicius Rossi",
+    "url": "https://github.com/devbyrossi"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/devbyrossi/WhatsApp-Xtras.git"
+  },
+  "homepage": "https://github.com/devbyrossi/WhatsApp-Xtras#readme",
+  "license": "MIT",
+  "private": true,
+  "scripts": {
+    "start": "electron .",
+    "dev": "electron . --dev",
+    "dist": "electron-builder",
+    "dist:win": "electron-builder --win nsis",
+    "dist:win:portable": "electron-builder --win portable",
+    "release:win": "npm version patch --no-git-tag-version && npm run dist:win",
+    "i18n:check": "node scripts/check-i18n.js",
+    "i18n:new": "node scripts/create-locale.js",
+    "dist:linux": "electron-builder --linux",
+    "dist:all": "electron-builder --win --linux",
+    "postinstall": "node scripts/gen-assets.js && node scripts/gen-sounds.js"
+  },
+  "devDependencies": {
+    "electron": "^33.0.0",
+    "electron-builder": "^25.1.8"
+  },
+  "optionalDependencies": {
+    "@wppconnect/wa-js": "^4.5.0"
+  },
+  "build": {
+    "appId": "com.whatsappxtra.app",
+    "productName": "WhatsApp Xtra",
+    "copyright": "Copyright © 2026 Vinicius Rossi",
+    "directories": {
+      "output": "dist",
+      "buildResources": "assets"
+    },
+    "files": [
+      "src/**/*",
+      "assets/**/*",
+      "vendor/**/*",
+      "package.json"
+    ],
+    "extraResources": [
+      {
+        "from": "node_modules/@wppconnect/wa-js/dist/wppconnect-wa.js",
+        "to": "wa-js/wppconnect-wa.js"
+      }
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        },
+        {
+          "target": "portable",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "assets/icon.png"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "deleteAppDataOnUninstall": false,
+      "createDesktopShortcut": true,
+      "shortcutName": "WhatsApp Xtra",
+      "artifactName": "WhatsApp-Xtra-Setup-${version}.${ext}"
+    },
+    "portable": {
+      "artifactName": "WhatsApp-Xtra-Portable-${version}.${ext}"
+    },
+    "linux": {
+      "target": [
+        "AppImage",
+        "deb",
+        "rpm",
+        "tar.gz"
+      ],
+      "category": "Network;InstantMessaging",
+      "icon": "assets/icon.png",
+      "desktop": {
+        "entry": {
+          "Name": "WhatsApp Xtra",
+          "StartupWMClass": "whatsapp-xtra"
+        }
+      }
+    }
+  },
+  "bugs": {
+    "url": "https://github.com/devbyrossi/WhatsApp-Xtras/issues"
+  },
+  "keywords": [
+    "whatsapp",
+    "whatsapp-web",
+    "electron",
+    "desktop",
+    "multi-account",
+    "open-source"
+  ]
+}
