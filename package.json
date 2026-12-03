@@ -1,7 +1,7 @@
 {
   "name": "whatsapp-xtra",
   "productName": "WhatsApp Xtra",
-  "version": "1.0.6",
+  "version": "1.1.0",
   "description": "WhatsApp Web desktop client with multiple accounts, scheduling, bulk sending, quick replies, themes, and privacy tools.",
   "main": "src/main/index.js",
   "author": {
@@ -99,7 +99,15 @@
           "StartupWMClass": "whatsapp-xtra"
         }
       }
-    }
+    },
+    "publish": [
+      {
+        "provider": "github",
+        "owner": "devbyrossi",
+        "repo": "WhatsApp-Xtras",
+        "releaseType": "draft"
+      }
+    ]
   },
   "bugs": {
     "url": "https://github.com/devbyrossi/WhatsApp-Xtras/issues"
@@ -111,5 +119,8 @@
     "desktop",
     "multi-account",
     "open-source"
-  ]
+  ],
+  "dependencies": {
+    "electron-updater": "^6.3.9"
+  }
 }

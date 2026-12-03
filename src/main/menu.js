@@ -157,6 +157,7 @@ function build({ store, windows, isDev }) {
         { label: t('menu.keyboardShortcuts'), click: () => send('wa:cmd', 'shortcuts-help') },
         { label: t('menu.dataFolder'), click: () => shell.openPath(app.getPath('userData')) },
         { type: 'separator' },
+        { label: t('menu.checkUpdates'), click: () => require('./updater').checkNow() },
         { label: t('menu.githubRepository'), click: () => shell.openExternal('https://github.com/devbyrossi') },
         { label: t('menu.about'), click: () => app.showAboutPanel() },
         { type: 'separator' },

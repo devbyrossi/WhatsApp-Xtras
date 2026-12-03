@@ -125,6 +125,22 @@ As configurações, sessões e dados extras do Xtra ficam armazenados localmente
 
 ## 🚀 Instalação
 
+### Download
+
+Baixe o instalador mais recente em [Releases](https://github.com/devbyrossi/WhatsApp-Xtras/releases/latest):
+
+| Sistema | Arquivo | Atualiza sozinho |
+|---|---|---|
+| Windows | `WhatsApp-Xtra-Setup-x.y.z.exe` | ✅ |
+| Windows (portátil) | `WhatsApp-Xtra-Portable-x.y.z.exe` | — |
+| Linux | `.AppImage` | ✅ |
+| Linux | `.deb` / `.rpm` / `.tar.gz` | — |
+
+As versões instaladas consultam o GitHub, baixam a atualização em segundo plano e pedem para reiniciar — sem reinstalar. Também dá para usar **Ajuda → Verificar atualizações**.
+
+> Os instaladores ainda não têm assinatura digital, então o SmartScreen do Windows pode avisar na primeira instalação: clique em **Mais informações → Executar assim mesmo**.
+
+
 ### Pré-requisitos
 
 - [Node.js](https://nodejs.org/) e npm

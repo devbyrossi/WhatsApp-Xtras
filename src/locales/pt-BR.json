@@ -1,5 +1,10 @@
 {
-  "$meta": { "name": "Português (Brasil)", "direction": "ltr", "whatsappLocale": "pt_BR", "source": true },
+  "$meta": {
+    "name": "Português (Brasil)",
+    "direction": "ltr",
+    "whatsappLocale": "pt_BR",
+    "source": true
+  },
   "common": {
     "appName": "WhatsApp Xtra",
     "cancel": "Cancelar",
@@ -59,7 +64,11 @@
   "window": {
     "preferencesTitle": "Preferências — WhatsApp Xtra"
   },
-  "fileDialog": { "audio": "Áudio", "image": "Imagens", "contactList": "Lista de contatos" },
+  "fileDialog": {
+    "audio": "Áudio",
+    "image": "Imagens",
+    "contactList": "Lista de contatos"
+  },
   "menu": {
     "file": "Arquivo",
     "accounts": "Contas",
@@ -112,7 +121,22 @@
     "about": "Sobre o WhatsApp Xtra",
     "versionAuthor": "Versão {version} · por Vinicius Rossi",
     "addToDictionary": "Adicionar ao dicionário",
-    "noSuggestions": "Sem sugestões"
+    "noSuggestions": "Sem sugestões",
+    "checkUpdates": "Verificar atualizações"
+  },
+  "updater": {
+    "title": "Atualizações",
+    "downloading": "Nova versão {version} disponível — baixando em segundo plano.",
+    "readyTitle": "Atualização pronta",
+    "readyMessage": "A versão {version} do WhatsApp Xtra foi baixada.",
+    "readyDetail": "Reinicie para instalar agora. Se escolher depois, ela será instalada quando você fechar o app.",
+    "restartNow": "Reiniciar agora",
+    "later": "Depois",
+    "upToDate": "Você já está na versão mais recente ({version}).",
+    "failed": "Não foi possível verificar atualizações.",
+    "manualOnly": "Esta instalação não se atualiza sozinha (versão portátil, .deb, .rpm ou modo de desenvolvimento). Baixe a nova versão na página de releases.",
+    "openReleases": "Abrir releases",
+    "close": "Fechar"
   },
   "tray": {
     "open": "Abrir",
@@ -145,7 +169,9 @@
   "defaults": {
     "accountName": "Conta 1",
     "accountNumber": "Conta {number}",
-    "spellcheckLanguages": ["pt-BR"],
+    "spellcheckLanguages": [
+      "pt-BR"
+    ],
     "greetingShortcut": "oi",
     "greetingTitle": "Saudação",
     "greetingText": "Olá! Tudo bem? Como posso ajudar?",
@@ -200,8 +226,13 @@
     "sendEnter": "Enviar (Enter)"
   },
   "sounds": {
-    "notification": "Notificação (padrão)", "popup": "Popup (resposta rápida)",
-    "ping": "Ping", "pop": "Pop", "chime": "Sino", "alert": "Alerta", "soft": "Suave"
+    "notification": "Notificação (padrão)",
+    "popup": "Popup (resposta rápida)",
+    "ping": "Ping",
+    "pop": "Pop",
+    "chime": "Sino",
+    "alert": "Alerta",
+    "soft": "Suave"
   },
   "template": {
     "goodMorning": "Bom dia",
@@ -209,8 +240,19 @@
     "goodEvening": "Boa noite"
   },
   "parsing": {
-    "phoneHeaders": ["telefone", "phone", "numero", "number", "celular"],
-    "nameHeaders": ["nome", "name", "primeironome", "firstName"]
+    "phoneHeaders": [
+      "telefone",
+      "phone",
+      "numero",
+      "number",
+      "celular"
+    ],
+    "nameHeaders": [
+      "nome",
+      "name",
+      "primeironome",
+      "firstName"
+    ]
   },
   "dynamic": {
     "attempts": "{count} tentativas",
@@ -234,30 +276,112 @@
     "yes": "sim",
     "no": "não",
     "me": "eu",
-    "contactsHeaders": ["telefone", "nome", "nome_exibicao", "e_contato", "e_empresa"],
-    "groupHeaders": ["telefone", "nome", "e_admin"],
-    "chatHeaders": ["data", "de", "tipo", "mensagem"],
-    "deletedHeaders": ["apagada_em", "enviada_em", "conversa", "autor", "tipo", "mensagem", "tem_midia"],
+    "contactsHeaders": [
+      "telefone",
+      "nome",
+      "nome_exibicao",
+      "e_contato",
+      "e_empresa"
+    ],
+    "groupHeaders": [
+      "telefone",
+      "nome",
+      "e_admin"
+    ],
+    "chatHeaders": [
+      "data",
+      "de",
+      "tipo",
+      "mensagem"
+    ],
+    "deletedHeaders": [
+      "apagada_em",
+      "enviada_em",
+      "conversa",
+      "autor",
+      "tipo",
+      "mensagem",
+      "tem_midia"
+    ],
     "contactsFilename": "contatos.csv",
     "groupFilename": "grupo-{name}.csv",
     "chatFilename": "conversa-{name}.csv",
     "deletedFilename": "mensagens-apagadas.csv"
   },
   "native": {
-    "brandName": ["whatsapp"],
-    "navigation": ["conversas", "mensagens", "status", "atualizações", "atualizacoes", "canais", "comunidades", "chamadas", "ligações", "ligacoes", "configurações", "configuracoes", "ajustes", "perfil"],
-    "navCalls": ["chamadas", "ligações", "ligacoes"],
-    "navSettingsAnchor": ["configurações", "configuracoes", "ajustes", "perfil"],
-    "newChatAction": ["nova conversa", "mais opções", "mais opcoes"],
-    "sendAction": ["enviar"],
-    "unread": ["não lida", "nao lida"],
-    "search": ["pesquisar", "buscar"],
-    "voiceMessage": ["mensagem de voz", "recado de voz"],
-    "deletedMessage": ["mensagem apagada", "mensagem foi apagada", "você apagou esta mensagem", "voce apagou esta mensagem", "voce apagou essa mensagem"],
-    "downloadBanner": ["baixar o whatsapp", "baixe o whatsapp"],
-    "downloadWelcome": ["baixar o whatsapp para windows"],
-    "downloadCopy": ["tenha acesso a recursos extras"],
-    "downloadAction": ["baixar", "baixe"],
-    "encryptionSplash": ["criptografia de ponta a ponta"]
+    "brandName": [
+      "whatsapp"
+    ],
+    "navigation": [
+      "conversas",
+      "mensagens",
+      "status",
+      "atualizações",
+      "atualizacoes",
+      "canais",
+      "comunidades",
+      "chamadas",
+      "ligações",
+      "ligacoes",
+      "configurações",
+      "configuracoes",
+      "ajustes",
+      "perfil"
+    ],
+    "navCalls": [
+      "chamadas",
+      "ligações",
+      "ligacoes"
+    ],
+    "navSettingsAnchor": [
+      "configurações",
+      "configuracoes",
+      "ajustes",
+      "perfil"
+    ],
+    "newChatAction": [
+      "nova conversa",
+      "mais opções",
+      "mais opcoes"
+    ],
+    "sendAction": [
+      "enviar"
+    ],
+    "unread": [
+      "não lida",
+      "nao lida"
+    ],
+    "search": [
+      "pesquisar",
+      "buscar"
+    ],
+    "voiceMessage": [
+      "mensagem de voz",
+      "recado de voz"
+    ],
+    "deletedMessage": [
+      "mensagem apagada",
+      "mensagem foi apagada",
+      "você apagou esta mensagem",
+      "voce apagou esta mensagem",
+      "voce apagou essa mensagem"
+    ],
+    "downloadBanner": [
+      "baixar o whatsapp",
+      "baixe o whatsapp"
+    ],
+    "downloadWelcome": [
+      "baixar o whatsapp para windows"
+    ],
+    "downloadCopy": [
+      "tenha acesso a recursos extras"
+    ],
+    "downloadAction": [
+      "baixar",
+      "baixe"
+    ],
+    "encryptionSplash": [
+      "criptografia de ponta a ponta"
+    ]
   }
 }

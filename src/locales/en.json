@@ -1,5 +1,10 @@
 {
-  "$meta": { "name": "English", "direction": "ltr", "whatsappLocale": "en_US", "fallback": true },
+  "$meta": {
+    "name": "English",
+    "direction": "ltr",
+    "whatsappLocale": "en_US",
+    "fallback": true
+  },
   "common": {
     "appName": "WhatsApp Xtra",
     "cancel": "Cancel",
@@ -59,7 +64,11 @@
   "window": {
     "preferencesTitle": "Preferences — WhatsApp Xtra"
   },
-  "fileDialog": { "audio": "Audio", "image": "Images", "contactList": "Contact list" },
+  "fileDialog": {
+    "audio": "Audio",
+    "image": "Images",
+    "contactList": "Contact list"
+  },
   "menu": {
     "file": "File",
     "accounts": "Accounts",
@@ -112,7 +121,22 @@
     "about": "About WhatsApp Xtra",
     "versionAuthor": "Version {version} · by Vinicius Rossi",
     "addToDictionary": "Add to dictionary",
-    "noSuggestions": "No suggestions"
+    "noSuggestions": "No suggestions",
+    "checkUpdates": "Check for updates"
+  },
+  "updater": {
+    "title": "Updates",
+    "downloading": "New version {version} available — downloading in the background.",
+    "readyTitle": "Update ready",
+    "readyMessage": "WhatsApp Xtra {version} has been downloaded.",
+    "readyDetail": "Restart to install it now. If you choose later, it will be installed when you quit the app.",
+    "restartNow": "Restart now",
+    "later": "Later",
+    "upToDate": "You are on the latest version ({version}).",
+    "failed": "Could not check for updates.",
+    "manualOnly": "This installation does not update itself (portable, .deb, .rpm or development mode). Download the new version from the releases page.",
+    "openReleases": "Open releases",
+    "close": "Close"
   },
   "tray": {
     "open": "Open",
@@ -145,7 +169,9 @@
   "defaults": {
     "accountName": "Account 1",
     "accountNumber": "Account {number}",
-    "spellcheckLanguages": ["en-US"],
+    "spellcheckLanguages": [
+      "en-US"
+    ],
     "greetingShortcut": "hi",
     "greetingTitle": "Greeting",
     "greetingText": "Hello! How are you? How can I help?",
@@ -200,8 +226,13 @@
     "sendEnter": "Send (Enter)"
   },
   "sounds": {
-    "notification": "Notification (default)", "popup": "Popup (quick reply)",
-    "ping": "Ping", "pop": "Pop", "chime": "Chime", "alert": "Alert", "soft": "Soft"
+    "notification": "Notification (default)",
+    "popup": "Popup (quick reply)",
+    "ping": "Ping",
+    "pop": "Pop",
+    "chime": "Chime",
+    "alert": "Alert",
+    "soft": "Soft"
   },
   "template": {
     "goodMorning": "Good morning",
@@ -209,8 +240,15 @@
     "goodEvening": "Good evening"
   },
   "parsing": {
-    "phoneHeaders": ["phone", "number", "mobile"],
-    "nameHeaders": ["name", "firstName"]
+    "phoneHeaders": [
+      "phone",
+      "number",
+      "mobile"
+    ],
+    "nameHeaders": [
+      "name",
+      "firstName"
+    ]
   },
   "dynamic": {
     "attempts": "{count} attempts",
@@ -234,31 +272,100 @@
     "yes": "yes",
     "no": "no",
     "me": "me",
-    "contactsHeaders": ["phone", "name", "display_name", "is_contact", "is_business"],
-    "groupHeaders": ["phone", "name", "is_admin"],
-    "chatHeaders": ["date", "from", "type", "message"],
-    "deletedHeaders": ["deleted_at", "sent_at", "conversation", "author", "type", "message", "has_media"],
+    "contactsHeaders": [
+      "phone",
+      "name",
+      "display_name",
+      "is_contact",
+      "is_business"
+    ],
+    "groupHeaders": [
+      "phone",
+      "name",
+      "is_admin"
+    ],
+    "chatHeaders": [
+      "date",
+      "from",
+      "type",
+      "message"
+    ],
+    "deletedHeaders": [
+      "deleted_at",
+      "sent_at",
+      "conversation",
+      "author",
+      "type",
+      "message",
+      "has_media"
+    ],
     "contactsFilename": "contacts.csv",
     "groupFilename": "group-{name}.csv",
     "chatFilename": "conversation-{name}.csv",
     "deletedFilename": "deleted-messages.csv"
   },
   "native": {
-    "brandName": ["whatsapp"],
-    "navigation": ["chats", "messages", "status", "updates", "channels", "communities", "calls", "settings", "profile"],
-    "navCalls": ["calls"],
-    "navSettingsAnchor": ["settings", "profile"],
-    "newChatAction": ["new chat", "more options"],
-    "sendAction": ["send"],
-    "unread": ["unread"],
-    "search": ["search"],
-    "voiceMessage": ["voice message"],
-    "deletedMessage": ["this message was deleted", "you deleted this message", "you deleted this"],
-    "downloadBanner": ["download whatsapp", "get whatsapp for"],
-    "downloadWelcome": ["download whatsapp for windows", "get whatsapp for windows"],
-    "downloadCopy": ["access extra features"],
-    "downloadAction": ["download", "get"],
-    "encryptionSplash": ["end-to-end encrypted", "end-to-end encryption"]
+    "brandName": [
+      "whatsapp"
+    ],
+    "navigation": [
+      "chats",
+      "messages",
+      "status",
+      "updates",
+      "channels",
+      "communities",
+      "calls",
+      "settings",
+      "profile"
+    ],
+    "navCalls": [
+      "calls"
+    ],
+    "navSettingsAnchor": [
+      "settings",
+      "profile"
+    ],
+    "newChatAction": [
+      "new chat",
+      "more options"
+    ],
+    "sendAction": [
+      "send"
+    ],
+    "unread": [
+      "unread"
+    ],
+    "search": [
+      "search"
+    ],
+    "voiceMessage": [
+      "voice message"
+    ],
+    "deletedMessage": [
+      "this message was deleted",
+      "you deleted this message",
+      "you deleted this"
+    ],
+    "downloadBanner": [
+      "download whatsapp",
+      "get whatsapp for"
+    ],
+    "downloadWelcome": [
+      "download whatsapp for windows",
+      "get whatsapp for windows"
+    ],
+    "downloadCopy": [
+      "access extra features"
+    ],
+    "downloadAction": [
+      "download",
+      "get"
+    ],
+    "encryptionSplash": [
+      "end-to-end encrypted",
+      "end-to-end encryption"
+    ]
   },
   "$source": {
     "Geral": "General",
@@ -563,7 +670,6 @@
     "por Vinicius Rossi": "by Vinicius Rossi",
     "Conta nova aguardando o QR code.": "New account waiting for the QR code.",
     "Cancelar e voltar para {name}": "Cancel and go back to {name}",
-    "Cancelar": "Cancel",
     "Esta conta ainda não está conectada.": "This account is not connected yet.",
     "Voltar para {name}": "Go back to {name}",
     "Não foi possível cancelar": "Could not cancel",
@@ -624,7 +730,7 @@
     "Usuário": "Username",
     "Participantes": "Members",
     "Conversa (contato ou grupo)": "Chat (contact or group)",
-    "Exportar conversa": "Export chat",
+    "Exportar conversa": "Export conversation",
     "Membros do grupo": "Group members",
     "Escolha um grupo acima": "Pick a group above",
     "Escolha a conversa": "Pick the chat",
@@ -635,9 +741,7 @@
     "De": "From",
     "Até": "To",
     "Data": "Date",
-    "Mensagem": "Message",
     "enviada": "sent",
-    "Fechar": "Close",
     "Relatório completo": "Full report",
     "Baixar relatório": "Download report",
     "Planilha (CSV)": "Spreadsheet (CSV)",
@@ -666,7 +770,6 @@
     "Dia com mais mensagens recebidas": "Day with most received messages",
     "Como você responde": "How you reply",
     "Faixa": "Range",
-    "Respostas": "Replies",
     "Fatia": "Share",
     "até 5 min": "under 5 min",
     "5 a 30 min": "5 to 30 min",
@@ -731,8 +834,6 @@
     "Falha ao excluir": "Could not delete",
     "Nenhuma conversa com esta etiqueta.": "No chat with this label.",
     "{n} conversas": "{n} chats",
-    "Nome da etiqueta": "Label name",
-    "Criar": "Create",
     "Filtrar a lista por esta etiqueta": "Filter the list by this label",
     "Ligações": "Calls",
     "Nenhuma ligação registrada.": "No calls recorded.",
@@ -775,7 +876,6 @@
     "Nenhuma anotação.": "No notes.",
     "Nenhuma resposta rápida cadastrada.": "No quick replies yet.",
     "gerenciar": "manage",
-    "Etiquetas": "Labels",
     "ativa ({n} regras)": "on ({n} rules)",
     "Semana: {in} recebidas · {out} enviadas · média {avg}/dia · pico {day}": "Week: {in} received · {out} sent · {avg}/day average · peak {day}",
     "Status do sistema": "System status",
@@ -792,7 +892,6 @@
     "Motor wa-js": "wa-js engine",
     "conectado": "connected",
     "indisponível": "unavailable",
-    "Exportar conversa": "Export chat",
     "Espiar sem ler": "Peek without reading",
     "Bom dia": "Good morning",
     "Boa tarde": "Good afternoon",
@@ -803,7 +902,6 @@
     "Ativas hoje": "Active today",
     "Recebidas hoje": "Received today",
     "Enviadas hoje": "Sent today",
-    "Grupos": "Groups",
     "Próximos agendamentos": "Upcoming scheduled",
     "Apagadas recentemente": "Recently deleted",
     "ver todos": "see all",
@@ -851,7 +949,6 @@
     "Atalhos rápidos": "Quick shortcuts",
     "1. Abra o painel WA Xtra na janela do WhatsApp (<code>Ctrl+Shift+P</code>) ou pressione <code>Ctrl+Shift+B</code>.<br>2. Cole a lista ou importe um CSV com colunas <code>telefone,nome</code>.<br>3. Escreva a mensagem usando variaveis como <code>{{primeironome}}</code>.<br>4. Acompanhe o progresso na aba \"Massa\".": "1. Open the WhatsApp Xtra panel in the WhatsApp window (<code>Ctrl+Shift+P</code>) or press <code>Ctrl+Shift+B</code>.<br>2. Paste the list or import a CSV with <code>phone,name</code> columns.<br>3. Write the message using variables such as <code>{{firstname}}</code>.<br>4. Follow progress on the \"Bulk\" tab.",
     "Painel": "Panel",
-    "Agendar": "Schedule",
     "Abrir conversa": "Open conversation",
     "Menu de ferramentas": "Tools menu",
     "Este é o menu completo. A partir de agora, o tutorial destacará e explicará cada opção separadamente.": "This is the complete menu. The tutorial will now highlight and explain each option separately.",
@@ -880,11 +977,8 @@
     "Aqui você consulta o conteúdo recuperado. O tempo de armazenamento pode ser alterado nas preferências.": "View recovered content here. Retention time can be changed in preferences.",
     "Botão de modo privacidade": "Privacy-mode button",
     "A área destacada em verde está borrada ao vivo. Isso mostra como o botão do olho protege nomes, mensagens e fotos. A demonstração é temporária e não altera sua configuração.": "The green-highlighted area is blurred live. This shows how the eye button protects names, messages, and photos. The demonstration is temporary and does not change your settings.",
-    "Atalhos de teclado": "Keyboard shortcuts",
     "Ctrl + Shift + P abre o painel; B abre o envio em massa; S abre o agendamento; O abre uma conversa por número.": "Ctrl + Shift + P opens the panel; B opens bulk send; S opens scheduling; O opens a conversation by number.",
     "Espiada": "Peek mode",
-    "Modo fantasma": "Ghost mode",
-    "Som deste contato": "Sound for this contact",
     "Exportar...": "Export…",
     "Bloquear aplicativo": "Lock application",
     "Modo fantasma ativado: ler sem enviar confirmacao": "Ghost mode enabled: read without sending receipts",
@@ -944,7 +1038,6 @@
     "Enviar assim que o app abrir, se o horario ja tiver passado": "Send when the app opens if the scheduled time has passed",
     "Escreva a mensagem": "Write the message",
     "Escreva a mensagem ou anexe um arquivo": "Write a message or attach a file",
-    "Exportar dados": "Export data",
     "Falha no agendamento: ": "Scheduling failed: ",
     "Informe o destino": "Enter a recipient",
     "Lendo mensagens...": "Reading messages…",
@@ -981,8 +1074,6 @@
     "Configure o PIN nas preferencias": "Configure the PIN in preferences",
     "Confirmacoes de leitura reativadas na conta": "Read receipts were re-enabled for the account",
     "Espiada (so agora)": "Peek mode (this time only)",
-    "Exportar contatos": "Export contacts",
-    "Exportar conversa": "Export conversation",
     "Exportar grupo": "Export group",
     "falha ao silenciar": "could not mute",
     "Iniciar envio em massa": "Start bulk send",
