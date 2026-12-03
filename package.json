@@ -91,6 +91,7 @@
         "tar.gz"
       ],
       "category": "Network;InstantMessaging",
+      "maintainer": "Vinicius Rossi <byvrossi@gmail.com>",
       "icon": "assets/icon.png",
       "desktop": {
         "entry": {
