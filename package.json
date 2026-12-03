@@ -33,7 +33,7 @@
     "electron-builder": "^25.1.8"
   },
   "optionalDependencies": {
-    "@wppconnect/wa-js": "^4.5.0"
+    "@wppconnect/wa-js": "^4.8.5"
   },
   "build": {
     "appId": "com.whatsappxtra.app",
@@ -121,6 +121,6 @@
     "open-source"
   ],
   "dependencies": {
-    "electron-updater": "^6.3.9"
+    "electron-updater": "^6.8.11"
   }
 }
