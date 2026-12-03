@@ -1,0 +1,41 @@
+# Dependencias e build
+node_modules/
+dist/
+out/
+vendor/
+
+# Ferramentas locais de IA / editor (nao fazem parte do projeto)
+.claude/
+.claudeignore
+.serena/
+.ai-memory.toml
+.vscode/
+.idea/
+*.code-workspace
+
+# Ambiente e segredos
+.env
+.env.*
+*.local.json
+
+# Dados de execucao (sessoes, historico de mensagens, configs do usuario)
+msgdb/
+*.ndjson
+whatsapp-xtra.json
+whatsapp-plus.json
+
+# Logs e sistema
+*.log
+npm-debug.log*
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Binarios gerados
+*.exe
+*.blockmap
+*.AppImage
+*.deb
+*.rpm
+
+ekcgkejcjdcmonfpmnljobemcbpnkamh/
