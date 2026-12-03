@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+- name: Questions and community support
+  url: https://github.com/devbyrossi/WhatsApp-Xtras/discussions
+  about: Ask questions, share ideas or discuss the project with the community.
+- name: Report a security vulnerability privately
+  url: https://github.com/devbyrossi/WhatsApp-Xtras/security/advisories/new
+  about: Report security vulnerabilities privately. Do not disclose them in public issues.
