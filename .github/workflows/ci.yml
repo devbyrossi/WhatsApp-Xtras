@@ -71,11 +71,17 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
+      # The fpm bundled with electron-builder (1.9.3) is incompatible with
+      # rpm >= 4.20 (new BUILDROOT layout), so the .rpm target fails with
+      # "File not found". Use a current fpm from RubyGems instead.
       - name: Install Linux build dependencies
         if: runner.os == 'Linux'
         run: |
           sudo apt-get update
-          sudo apt-get install -y rpm fakeroot
+          sudo apt-get install -y rpm fakeroot ruby ruby-dev build-essential
+          sudo gem install --no-document fpm -v '>= 1.16.0'
+          fpm --version
+          rpmbuild --version
 
       - name: Build Windows
         if: runner.os == 'Windows'
@@ -83,6 +89,8 @@ jobs:
 
       - name: Build Linux
         if: runner.os == 'Linux'
+        env:
+          USE_SYSTEM_FPM: 'true'
         run: npm run dist:linux -- --publish never
 
       - name: Upload build artifacts
