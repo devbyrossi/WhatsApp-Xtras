@@ -1,0 +1,85 @@
+name: Improvement Request
+description: Suggest an improvement to an existing feature, interface or performance.
+title: '[Improvement]: '
+labels:
+- enhancement
+body:
+- type: markdown
+  attributes:
+    value: 'Thank you for helping improve WhatsApp-Xtras! Issues may be submitted in English or Portuguese
+      (Brazil).
+
+
+      Do not share private conversations, phone numbers, contacts, QR codes, credentials, tokens, session
+      data or unredacted screenshots. Report security vulnerabilities privately using the Security tab.'
+- type: checkboxes
+  id: preliminary
+  attributes:
+    label: Before submitting
+    options:
+    - label: I have searched for existing issues.
+      required: true
+    - label: I have removed all sensitive information.
+      required: true
+- type: textarea
+  id: current
+  attributes:
+    label: Current behavior
+    description: Describe the existing feature and its limitations.
+  validations:
+    required: true
+- type: textarea
+  id: proposal
+  attributes:
+    label: Proposed improvement
+    description: Describe the changes you would like to see.
+  validations:
+    required: true
+- type: dropdown
+  id: category
+  attributes:
+    label: Improvement category
+    options:
+    - Performance
+    - User interface and experience
+    - Accessibility
+    - Reliability
+    - Code quality
+    - Privacy and security
+    - Other
+  validations:
+    required: true
+- type: dropdown
+  id: platform
+  attributes:
+    label: Target platform
+    options:
+    - All platforms
+    - Windows
+    - Linux
+    - Not applicable
+    - Other
+  validations:
+    required: true
+- type: input
+  id: version
+  attributes:
+    label: Application version
+    description: If relevant, enter the current version.
+- type: textarea
+  id: benefits
+  attributes:
+    label: Expected benefits
+    description: Describe the expected impact or measurements if available.
+  validations:
+    required: true
+- type: textarea
+  id: additional
+  attributes:
+    label: Additional context
+- type: checkboxes
+  id: contribution
+  attributes:
+    label: Contribution
+    options:
+    - label: I would be interested in implementing this improvement.
