@@ -1,0 +1,87 @@
+name: Feature Request
+description: Suggest a new feature for WhatsApp-Xtras.
+title: "[Feature]: "
+labels: ["enhancement"]
+
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you for sharing your ideas with us!
+        Your feedback helps shape the future of WhatsApp-Xtras.
+
+        Please do not include private or sensitive information.
+
+  - type: checkboxes
+    id: preliminary
+    attributes:
+      label: Before submitting
+      options:
+        - label: I have searched for similar feature requests.
+          required: true
+        - label: This feature respects user privacy and security.
+          required: true
+
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem or motivation
+      description: What problem would this feature solve?
+    validations:
+      required: true
+
+  - type: textarea
+    id: solution
+    attributes:
+      label: Proposed feature
+      description: Describe the functionality you would like to see.
+    validations:
+      required: true
+
+  - type: dropdown
+    id: category
+    attributes:
+      label: Feature category
+      options:
+        - User interface
+        - Messaging
+        - Account management
+        - Scheduling
+        - Reports and analytics
+        - Privacy and security
+        - Accessibility
+        - Integrations
+        - Other
+    validations:
+      required: true
+
+  - type: dropdown
+    id: platform
+    attributes:
+      label: Target platform
+      options:
+        - All platforms
+        - Windows
+        - Linux
+        - Not applicable
+    validations:
+      required: true
+
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives considered
+      description: Describe any alternative solutions.
+
+  - type: textarea
+    id: additional
+    attributes:
+      label: Additional context
+      description: Include mockups, references or relevant information.
+
+  - type: checkboxes
+    id: contribution
+    attributes:
+      label: Contribution
+      options:
+        - label: I would be interested in implementing this feature.
