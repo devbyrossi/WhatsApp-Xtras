@@ -1,0 +1,70 @@
+name: Documentation
+description: Suggest documentation corrections, additions or translations.
+title: '[Docs]: '
+labels:
+- documentation
+body:
+- type: markdown
+  attributes:
+    value: 'Thank you for helping improve WhatsApp-Xtras! Issues may be submitted in English or Portuguese
+      (Brazil).
+
+
+      Do not share private conversations, phone numbers, contacts, QR codes, credentials, tokens, session
+      data or unredacted screenshots. Report security vulnerabilities privately using the Security tab.'
+- type: checkboxes
+  id: preliminary
+  attributes:
+    label: Before submitting
+    options:
+    - label: I have searched for existing issues.
+      required: true
+    - label: I have removed all sensitive information.
+      required: true
+- type: dropdown
+  id: category
+  attributes:
+    label: Documentation category
+    options:
+    - README
+    - Installation and setup
+    - User guide
+    - Contributor guide
+    - Translation
+    - Other
+  validations:
+    required: true
+- type: input
+  id: location
+  attributes:
+    label: Affected page or file
+    description: Provide a file path or link, if available.
+  validations:
+    required: true
+- type: textarea
+  id: problem
+  attributes:
+    label: What needs to be changed?
+  validations:
+    required: true
+- type: textarea
+  id: proposal
+  attributes:
+    label: Suggested changes
+  validations:
+    required: true
+- type: input
+  id: language
+  attributes:
+    label: Language
+    description: If applicable, specify the language or locale.
+- type: textarea
+  id: additional
+  attributes:
+    label: Additional context
+- type: checkboxes
+  id: contribution
+  attributes:
+    label: Contribution
+    options:
+    - label: I would be interested in contributing the documentation change.

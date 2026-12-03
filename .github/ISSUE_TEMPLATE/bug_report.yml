@@ -1,91 +1,90 @@
 name: Bug Report
 description: Report a bug or unexpected behavior in WhatsApp-Xtras.
-title: "[Bug]: "
-labels: ["bug"]
-
+title: '[Bug]: '
+labels:
+- bug
 body:
-  - type: markdown
-    attributes:
-      value: |
-        Thank you for helping improve WhatsApp-Xtras!
+- type: markdown
+  attributes:
+    value: 'Thank you for helping improve WhatsApp-Xtras! Issues may be submitted in English or Portuguese
+      (Brazil).
 
-        Do not share private conversations, phone numbers,
-        credentials, QR codes, tokens or session data.
 
-  - type: checkboxes
-    id: preliminary
-    attributes:
-      label: Before submitting
-      options:
-        - label: I have searched for existing issues.
-          required: true
-        - label: I have removed all sensitive information.
-          required: true
-
-  - type: textarea
-    id: description
-    attributes:
-      label: Bug description
-      description: Describe the problem clearly.
-    validations:
+      Do not share private conversations, phone numbers, contacts, QR codes, credentials, tokens, session
+      data or unredacted screenshots. Report security vulnerabilities privately using the Security tab.'
+- type: checkboxes
+  id: preliminary
+  attributes:
+    label: Before submitting
+    options:
+    - label: I have searched for existing issues.
       required: true
-
-  - type: input
-    id: version
-    attributes:
-      label: Application version
-      placeholder: "e.g. 1.0.6"
-    validations:
+    - label: I have removed all sensitive information.
       required: true
+- type: textarea
+  id: description
+  attributes:
+    label: Bug description
+    description: Describe the problem clearly.
+  validations:
+    required: true
+- type: input
+  id: version
+  attributes:
+    label: Application version
+    description: Enter the version shown by the app.
+    placeholder: e.g. 1.0.6
+  validations:
+    required: true
+- type: dropdown
+  id: os
+  attributes:
+    label: Operating system
+    options:
+    - Windows 11
+    - Windows 10
+    - Ubuntu
+    - Debian
+    - Fedora
+    - Arch Linux
+    - Other Linux distribution
+    - Other
+  validations:
+    required: true
+- type: input
+  id: environment
+  attributes:
+    label: Environment details
+    description: OS version, architecture, installation type (installed, portable, or source build).
+- type: textarea
+  id: steps
+  attributes:
+    label: Steps to reproduce
+    placeholder: '1. Open the application
 
-  - type: dropdown
-    id: os
-    attributes:
-      label: Operating system
-      options:
-        - Windows 11
-        - Windows 10
-        - Ubuntu
-        - Debian
-        - Fedora
-        - Arch Linux
-        - Other Linux distribution
-        - Other
-    validations:
-      required: true
+      2. Navigate to...
 
-  - type: textarea
-    id: steps
-    attributes:
-      label: Steps to reproduce
-      placeholder: |
-        1. Open the application
-        2. Navigate to...
-        3. Observe the error
-    validations:
-      required: true
-
-  - type: textarea
-    id: expected
-    attributes:
-      label: Expected behavior
-    validations:
-      required: true
-
-  - type: textarea
-    id: actual
-    attributes:
-      label: Actual behavior
-    validations:
-      required: true
-
-  - type: textarea
-    id: logs
-    attributes:
-      label: Logs and screenshots
-      description: Remove all sensitive information before sharing.
-
-  - type: textarea
-    id: additional
-    attributes:
-      label: Additional context
+      3. Observe the error'
+  validations:
+    required: true
+- type: textarea
+  id: expected
+  attributes:
+    label: Expected behavior
+  validations:
+    required: true
+- type: textarea
+  id: actual
+  attributes:
+    label: Actual behavior
+  validations:
+    required: true
+- type: textarea
+  id: logs
+  attributes:
+    label: Logs and screenshots
+    description: Share only sanitized logs or screenshots.
+- type: textarea
+  id: additional
+  attributes:
+    label: Additional context
