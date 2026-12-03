@@ -145,6 +145,7 @@ app.whenReady().then(async () => {
   scheduler.start({ store, windows });
   require('./shortcuts').register({ store, windows });
   require('./autolaunch').sync(store);
+  require('./updater').init({ windows });
 
   // Limpeza do historico: uma vez no boot e depois a cada 6 horas
   const pruneNow = () => msgdb.prune({

@@ -130,6 +130,22 @@ Settings, sessions and Xtra data are stored locally on your computer. The projec
 
 ## 🚀 Installation
 
+### Download
+
+Get the latest installer from [Releases](https://github.com/devbyrossi/WhatsApp-Xtras/releases/latest):
+
+| OS | File | Auto-update |
+|---|---|---|
+| Windows | `WhatsApp-Xtra-Setup-x.y.z.exe` | ✅ |
+| Windows (portable) | `WhatsApp-Xtra-Portable-x.y.z.exe` | — |
+| Linux | `.AppImage` | ✅ |
+| Linux | `.deb` / `.rpm` / `.tar.gz` | — |
+
+Installed versions check GitHub for updates, download them in the background and ask to restart — no reinstall needed. You can also use **Help → Check for updates**.
+
+> Builds are not code-signed yet, so Windows SmartScreen may warn on first install: choose **More info → Run anyway**.
+
+
 ### Requirements
 
 - [Node.js](https://nodejs.org/) and npm

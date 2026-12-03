@@ -1,0 +1,99 @@
+name: Release
+
+# Runs when a version tag (v1.2.3) is pushed. It builds the Windows and Linux
+# installers and uploads them, plus the update manifests (latest.yml,
+# latest-linux.yml) used by the in-app updater, to a DRAFT release. The draft
+# is reviewed and published by hand — nothing is released automatically.
+on:
+  push:
+    tags: ['v*.*.*']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  draft:
+    name: Prepare draft release
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Check tag matches package.json version
+        run: |
+          VERSION="$(node -p "require('./package.json').version")"
+          if [ "v${VERSION}" != "${GITHUB_REF_NAME}" ]; then
+            echo "::error::Tag ${GITHUB_REF_NAME} does not match package.json version ${VERSION}"
+            exit 1
+          fi
+
+      # Created up front so the parallel build jobs upload into the same
+      # release instead of racing to create two.
+      - name: Create draft release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh release view "${GITHUB_REF_NAME}" --repo "${GITHUB_REPOSITORY}" > /dev/null 2>&1; then
+            echo "Release ${GITHUB_REF_NAME} already exists"
+          else
+            gh release create "${GITHUB_REF_NAME}" --repo "${GITHUB_REPOSITORY}" \
+              --draft --title "WhatsApp Xtra ${GITHUB_REF_NAME}" --notes "Release notes will be added before publishing."
+          fi
+
+  build:
+    name: Build (${{ matrix.platform }})
+    needs: draft
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
+    permissions:
+      contents: write
+
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            platform: Windows
+            args: --win
+          - os: ubuntu-latest
+            platform: Linux
+            args: --linux
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      # Same reason as in ci.yml: the fpm bundled with electron-builder does not
+      # support rpm >= 4.20, so a current fpm is used for the .rpm target.
+      - name: Install Linux build dependencies
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y rpm fakeroot ruby ruby-dev build-essential
+          sudo gem install --no-document fpm -v '>= 1.16.0'
+
+      - name: Build and upload to draft release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          USE_SYSTEM_FPM: 'true'
+        run: npx electron-builder ${{ matrix.args }} --publish always
