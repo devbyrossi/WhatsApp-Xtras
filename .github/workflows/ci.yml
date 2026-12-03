@@ -1,0 +1,109 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+
+  pull_request:
+    branches: [main]
+
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  validation:
+    name: Code Validation
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Validate translations
+        run: npm run i18n:check
+
+  build:
+    name: Build (${{ matrix.platform }})
+    needs: validation
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 40
+
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            platform: Windows
+
+          - os: ubuntu-latest
+            platform: Linux
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      # The fpm bundled with electron-builder (1.9.3) is incompatible with
+      # rpm >= 4.20 (new BUILDROOT layout), so the .rpm target fails with
+      # "File not found". Use a current fpm from RubyGems instead.
+      - name: Install Linux build dependencies
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y rpm fakeroot ruby ruby-dev build-essential
+          sudo gem install --no-document fpm -v '>= 1.16.0'
+          fpm --version
+          rpmbuild --version
+
+      - name: Build Windows
+        if: runner.os == 'Windows'
+        run: npm run dist -- --win --publish never
+
+      - name: Build Linux
+        if: runner.os == 'Linux'
+        env:
+          USE_SYSTEM_FPM: 'true'
+        run: npm run dist:linux -- --publish never
+
+      - name: Upload build artifacts
+        if: github.ref == 'refs/heads/main'
+        uses: actions/upload-artifact@v7
+        with:
+          name: WhatsApp-Xtras-${{ matrix.platform }}
+          path: |
+            dist/*.exe
+            dist/*.AppImage
+            dist/*.deb
+            dist/*.rpm
+            dist/*.tar.gz
+          if-no-files-found: error
+          retention-days: 7
+          compression-level: 0
