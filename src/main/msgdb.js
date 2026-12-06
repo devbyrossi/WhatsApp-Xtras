@@ -129,12 +129,15 @@ function loadRecent(c) {
   const file = path.join(c.dir, 'recent.ndjson');
   if (!fs.existsSync(file)) return;
   try {
-    const lines = readLines(file);
-    // Le do fim para o comeco para manter as mais novas quando estourar o limite
+    // Le do fim para o comeco e decifra so ate encher a memoria: um arquivo de
+    // varios dias nao precisa ser todo aberto para subir o app.
+    const lines = fs.readFileSync(file, 'utf8').split('\n');
     for (let i = lines.length - 1; i >= 0 && c.index.size < MAX_MEM; i--) {
-      const line = lines[i].trim();
-      if (!line) continue;
+      const raw = lines[i].trim();
+      if (!raw) continue;
       try {
+        const line = sec.openText(raw);
+        if (line == null) continue;
         const rec = JSON.parse(line);
         if (rec && rec.id && !c.index.has(rec.id)) {
           indexRecord(c, rec);

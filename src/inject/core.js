@@ -137,10 +137,45 @@ const U = WXtra.u = {
     return null;
   },
 
-  observe(target, fn, opts) {
+  /** Observador proprio (alvos pequenos ou com opcoes especificas). */
+  observeRaw(target, fn, opts) {
     const mo = new MutationObserver(fn);
     mo.observe(target || document.body, opts || { childList: true, subtree: true });
     return mo;
+  },
+
+  /**
+   * Quem observa o `document.body` divide UM so MutationObserver. Eram ~10
+   * observadores recebendo cada mutacao do WhatsApp (rolar uma conversa gera
+   * milhares); agora e um registro de mutacoes e uma rodada de varreduras a
+   * cada 150 ms, e nada roda enquanto a pagina esta oculta (conta inativa).
+   */
+  _hub: { subs: new Set(), mo: null, timer: null, dirty: false },
+  observe(target, fn, opts) {
+    if (opts || (target && target !== document.body)) return U.observeRaw(target, fn, opts);
+    const h = U._hub;
+    h.subs.add(fn);
+    if (!h.mo) {
+      h.mo = new MutationObserver(() => { h.dirty = true; U._hubKick(); });
+      h.mo.observe(document.body, { childList: true, subtree: true });
+      document.addEventListener('visibilitychange', () => { if (!document.hidden) U._hubKick(); });
+    }
+    return { disconnect: () => { h.subs.delete(fn); } };
+  },
+  _hubKick() {
+    const h = U._hub;
+    if (h.timer || document.hidden) return; // oculta: acumula e roda ao reaparecer
+    h.timer = setTimeout(() => {
+      h.timer = null;
+      if (!h.dirty) return;
+      h.dirty = false;
+      for (const f of Array.from(h.subs)) { try { f(); } catch (_) {} }
+    }, 150);
+  },
+
+  /** setInterval que nao gasta CPU com a pagina oculta. */
+  every(fn, ms) {
+    return setInterval(() => { if (!document.hidden) fn(); }, ms);
   },
 
   debounce(fn, ms) {

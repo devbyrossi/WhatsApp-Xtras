@@ -1295,7 +1295,7 @@ T.initLabelBar = function () {
 
   const tick = U.throttle(() => { draw(); T.paintLabelFilter(); }, 400);
   U.observe(document.body, tick);
-  setInterval(tick, 2000);
+  U.every(tick, 2000);
   tick();
 };
 

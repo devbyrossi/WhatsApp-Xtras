@@ -366,6 +366,20 @@ function layout() {
   }
 }
 
+/**
+ * Conta na tela roda sem limites; as demais ficam com os timers/animacoes do
+ * WhatsApp estrangulados pelo Chromium. Mensagens continuam chegando (o
+ * websocket nao e afetado) e as notificacoes saem normalmente — so o trabalho
+ * de fundo da interface deixa de competir por CPU. Desligavel em
+ * settings.throttleInactiveAccounts.
+ */
+function applyThrottling() {
+  const on = storeRef.get('settings.throttleInactiveAccounts', true) !== false;
+  for (const [id, entry] of views) {
+    try { entry.view.webContents.setBackgroundThrottling(on ? id !== activeId : false); } catch (_) {}
+  }
+}
+
 function switchAccount(accountId) {
   if (!views.has(accountId)) createAccountView(accountId);
   const contentView = mainWin.contentView;
@@ -376,6 +390,7 @@ function switchAccount(accountId) {
   }
   activeId = accountId;
   storeRef.set('activeAccount', accountId);
+  applyThrottling();
   layout();
   sendToShell('wa:account-switched', accountId);
   const entry = views.get(accountId);
