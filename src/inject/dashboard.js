@@ -950,7 +950,7 @@ function mount(card) {
   pane.appendChild(DASH._root);
 
   DASH.refresh();
-  if (!DASH._timer) DASH._timer = setInterval(() => DASH.refresh(), REFRESH_MS);
+  if (!DASH._timer) DASH._timer = U.every(() => DASH.refresh(), REFRESH_MS);
   // Abrir uma conversa monta o #main dentro do mesmo painel. Como a dashboard
   // esconde os filhos nativos do container, sem esta vigia a conversa ficaria
   // invisivel atras dela.
@@ -1040,6 +1040,7 @@ function welcomeCard() {
  * enviar documento, adicionar contato etc. continuam la).
  */
 DASH.mountWelcome = function () {
+  if (!document.querySelector('#pane-side')) return false; // login: nada a substituir
   if (document.querySelector('#main')) return false;
   if (DASH._root && DASH._root.isConnected) return false; // dashboard no lugar
   const existing = document.querySelector('.wx-welcome');

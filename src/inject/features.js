@@ -179,7 +179,7 @@ F.togglePeek = function (force, opts) {
 F.initPrivacyWatch = function () {
   const scan = U.throttle(() => F.privacyScan(), 400);
   U.observe(document.body, scan);
-  setInterval(scan, 2000);
+  U.every(scan, 2000);
   scan();
 };
 
@@ -363,7 +363,7 @@ F.initBadge = function () {
   const push = U.throttle(() => {
     try { WXtra.send('wa:badge', WA.totalUnread()); } catch (_) {}
   }, 2500);
-  setInterval(push, 5000);
+  U.every(push, 5000);
   const side = document.querySelector('#pane-side');
   if (side) U.observe(side, push);
   push();
@@ -887,7 +887,7 @@ F.initDomRecorder = function () {
   }, 1200);
 
   U.observe(document.body, scan);
-  setInterval(scan, 5000);
+  U.every(scan, 5000);
   scan();
 };
 
@@ -1419,7 +1419,7 @@ F.initRevokeScanner = function () {
 
   F.scanRevoked = scan;
   U.observe(document.body, scan);
-  setInterval(scan, 3000);
+  U.every(scan, 3000);
   scan();
 };
 
@@ -1984,7 +1984,7 @@ F.initSplashWatch = function () {
     } catch (_) {}
   }, 250);
 
-  mo = U.observe(document.body, scan);
+  mo = U.observeRaw(document.body, scan);
   timer = setInterval(scan, 500);
   // Rede de seguranca: se o splash nunca sair, nao ficamos varrendo para sempre
   setTimeout(done, 180000);
@@ -2485,6 +2485,16 @@ F.replayOnboarding = async function () {
 };
 
 F.hideBanners = function () {
+  // Banner e cartao de boas-vindas so existem com a conta conectada. Na tela de
+  // login o WhatsApp cita "baixar o app" no rodape; tratar isso como banner
+  // montava o cartao do Xtra por cima do QR code (e com cores ilegiveis).
+  if (!document.querySelector('#pane-side')) {
+    document.querySelectorAll('.wx-welcome').forEach((n) => n.remove());
+    document.querySelectorAll('.wx-intro-hidden,.wx-banner-hidden').forEach((n) => {
+      n.classList.remove('wx-intro-hidden', 'wx-banner-hidden');
+    });
+    return;
+  }
   if (WXtra.settings().hideAdsAndBanners === false) {
     document.querySelectorAll('.wx-banner-hidden')
       .forEach((n) => n.classList.remove('wx-banner-hidden'));
@@ -2551,9 +2561,9 @@ F.initBannerWatch = function () {
     // A tela sem conversa aberta leva a apresentacao do Xtra no lugar do
     // cartao promocional do WhatsApp.
     try { if (WXtra.dash) WXtra.dash.mountWelcome(); } catch (_) {}
-  }, 80);
+  }, 600);
   U.observe(document.body, scan);
-  setInterval(scan, 3000);
+  U.every(scan, 3000);
   scan();
 };
 
