@@ -29,6 +29,9 @@ function supported() {
   if (!app.isPackaged) return false;
   if (process.env.PORTABLE_EXECUTABLE_DIR) return false; // .exe portatil
   if (process.platform === 'linux' && !process.env.APPIMAGE) return false; // deb/rpm/tar.gz
+  // macOS so atualiza sozinho se o app for assinado e notarizado; sem certificado
+  // Apple o menu leva para a pagina de releases.
+  if (process.platform === 'darwin') return false;
   return true;
 }
 

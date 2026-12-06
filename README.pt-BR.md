@@ -136,10 +136,11 @@ Baixe o instalador mais recente em [Releases](https://github.com/devbyrossi/What
 | Windows (portátil) | `WhatsApp-Xtra-Portable-x.y.z.exe` | — |
 | Linux | `.AppImage` | ✅ |
 | Linux | `.deb` / `.rpm` / `.tar.gz` | — |
+| macOS (Apple Silicon / Intel) | `WhatsApp-Xtra-x.y.z-arm64.dmg` / `-x64.dmg` | — |
 
 As versões instaladas consultam o GitHub, baixam a atualização em segundo plano e pedem para reiniciar — sem reinstalar. Também dá para usar **Ajuda → Verificar atualizações**.
 
-> Os instaladores ainda não têm assinatura digital, então o SmartScreen do Windows pode avisar na primeira instalação: clique em **Mais informações → Executar assim mesmo**.
+> Os instaladores ainda não têm assinatura digital. O SmartScreen do Windows pode avisar na primeira instalação (**Mais informações → Executar assim mesmo**). No macOS, clique com o botão direito no app → **Abrir** (ou rode `xattr -cr "/Applications/WhatsApp Xtra.app"`). Sem certificado de assinatura, o macOS não se atualiza sozinho: baixe as novas versões em Releases.
 
 
 ### Pré-requisitos
@@ -169,7 +170,8 @@ npm run dev
 | Windows | `npm run dist:win` | Instalador NSIS `.exe` |
 | Windows portátil | `npm run dist:win:portable` | Executável portátil `.exe` |
 | Linux | `npm run dist:linux` | AppImage, DEB, RPM e TAR.GZ |
-| Windows + Linux | `npm run dist:all` | Todos os formatos configurados |
+| macOS | `npm run dist:mac` (em um Mac) | DMG e ZIP, Intel e Apple Silicon |
+| Todos | `npm run dist:all` | Todos os formatos configurados |
 
 Os artefatos são salvos em `dist/`.
 

@@ -197,11 +197,12 @@ F.lock = function () {
   });
   const err = U.el('div', { class: 'wx-muted', style: { marginTop: '10px', color: 'var(--wx-danger)' } });
 
-  const tryUnlock = () => {
-    if (!s.lockPin || input.value === s.lockPin) {
+  const tryUnlock = async () => {
+    const r = s.lockPinSet ? await WXtra.invoke('lock:verify', input.value) : { ok: true };
+    if (r && r.ok) {
       F.unlock();
     } else {
-      err.textContent = WXtra.ts('PIN incorreto');
+      err.textContent = (r && r.error) || WXtra.ts('PIN incorreto');
       input.value = '';
       input.style.animation = 'none';
       requestAnimationFrame(() => { input.style.animation = 'wxIn .2s'; });
@@ -213,7 +214,7 @@ F.lock = function () {
     U.el('div', { class: 'box' }, [
       U.el('div', { style: { fontSize: '40px', marginBottom: '10px' } }, ['🔒']),
       U.el('h2', {}, ['WhatsApp Xtra bloqueado']),
-      U.el('div', { class: 'wx-muted' }, [s.lockPin ? 'Digite seu PIN para continuar' : 'Nenhum PIN definido - pressione Enter']),
+      U.el('div', { class: 'wx-muted' }, [s.lockPinSet ? 'Digite seu PIN para continuar' : 'Nenhum PIN definido - pressione Enter']),
       input, err
     ])
   ]);

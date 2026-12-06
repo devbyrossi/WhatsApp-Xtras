@@ -10,38 +10,25 @@
  * A comunicacao usa window.postMessage com um canal fixo.
  */
 const { ipcRenderer, contextBridge, webFrame } = require('electron');
-const fs = require('fs');
-const path = require('path');
 
 const CH = '__WXTRA__';
 const ACCOUNT_ID = (process.argv.find((a) => a.startsWith('--wxtra-account=')) || '').split('=')[1] || 'default';
 const NO_WAJS = (process.argv.find((a) => a.startsWith('--wxtra-no-wajs=')) || '').split('=')[1] === '1';
-const ASSETS = path.join(__dirname, '..', '..', 'assets');
-const APP_ICON_PATH = path.join(ASSETS, 'icon.png');
-// Versao monocromatica branca: o icone da barra do WhatsApp fica sobre fundo
-// escuro e precisa acompanhar os demais icones, que sao de cor unica.
-const NAV_ICON_PATH = path.join(ASSETS, 'xtras-white.png');
-const APP_VERSION = (() => {
-  try { return require('../../package.json').version || '1.0.0'; }
-  catch (_) { return '1.0.0'; }
-})();
 const REQUESTED_LOCALE = decodeURIComponent(
   (process.argv.find((arg) => arg.startsWith('--wxtra-locale=')) || '').slice('--wxtra-locale='.length)
 );
-const I18N_BUNDLE = require('../shared/i18n').getBundle(REQUESTED_LOCALE);
-
-function pngDataUrl(file) {
-  try { return 'data:image/png;base64,' + fs.readFileSync(file).toString('base64'); }
-  catch (_) { return ''; }
-}
-
-function appIconDataUrl() { return pngDataUrl(APP_ICON_PATH); }
+// Este preload roda em sandbox (a view carrega conteudo remoto): sem fs/path.
+// Arquivos, icones, catalogo de idioma e bundle chegam prontos do processo main.
+const BOOT = ipcRenderer.sendSync('xtra:boot', REQUESTED_LOCALE) || {};
+const APP_VERSION = BOOT.appVersion || '1.0.0';
+const I18N_BUNDLE = BOOT.i18n || { locale: 'en' };
+const appIconDataUrl = () => BOOT.logoDataUrl || '';
 
 // --------------------------------------------------------------------------
 // main -> mundo principal
 // --------------------------------------------------------------------------
 function toPage(type, payload) {
-  window.postMessage({ [CH]: true, dir: 'in', type, payload }, '*');
+  window.postMessage({ [CH]: true, dir: 'in', type, payload }, window.location.origin);
 }
 
 const FORWARD = [
@@ -68,7 +55,7 @@ const INVOKE_ALLOW = new Set([
   'db:get', 'db:mark-deleted', 'db:list-deleted', 'db:get-media', 'db:save-media',
   'db:stats', 'db:summary', 'db:report', 'db:clear',
   'sound:list', 'sound:preview', 'sound:contacts', 'sound:set-contact', 'sound:pick',
-  'link:open', 'link:chrome-available'
+  'link:open', 'link:chrome-available', 'lock:verify'
 ]);
 
 const SEND_ALLOW = new Set([
@@ -78,6 +65,7 @@ const SEND_ALLOW = new Set([
 ]);
 
 window.addEventListener('message', async (ev) => {
+  if (ev.source !== window || ev.origin !== window.location.origin) return;
   const d = ev.data;
   if (!d || d[CH] !== true || d.dir !== 'out') return;
 
@@ -102,13 +90,13 @@ window.addEventListener('message', async (ev) => {
       d.payload.accountId = getAccountId();
     }
     if (!INVOKE_ALLOW.has(d.channel)) {
-      window.postMessage({ [CH]: true, dir: 'in', type: 'reply', reqId: d.reqId, payload: { ok: false, error: 'canal bloqueado' } }, '*');
+      window.postMessage({ [CH]: true, dir: 'in', type: 'reply', reqId: d.reqId, payload: { ok: false, error: 'canal bloqueado' } }, window.location.origin);
       return;
     }
     let res;
     try { res = await ipcRenderer.invoke(d.channel, d.payload); }
     catch (err) { res = { ok: false, error: String(err && err.message || err) }; }
-    window.postMessage({ [CH]: true, dir: 'in', type: 'reply', reqId: d.reqId, payload: res }, '*');
+    window.postMessage({ [CH]: true, dir: 'in', type: 'reply', reqId: d.reqId, payload: res }, window.location.origin);
   }
 });
 
@@ -130,7 +118,7 @@ contextBridge.exposeInMainWorld('wxtraBridge', {
   platform: process.platform,
   accountId: getAccountId(),
   logoDataUrl: appIconDataUrl(),
-  navLogoDataUrl: pngDataUrl(NAV_ICON_PATH),
+  navLogoDataUrl: BOOT.navLogoDataUrl || '',
   locale: I18N_BUNDLE.locale,
   setZoom: (z) => webFrame.setZoomFactor(z)
 });
@@ -154,46 +142,27 @@ window.addEventListener('DOMContentLoaded', () => {
 // webFrame.executeJavaScript roda no contexto da propria pagina, entao o wa-js
 // e carregado antes dos scripts do WhatsApp (o preload executa em document_start).
 // --------------------------------------------------------------------------
-const ROOT = path.join(__dirname, '..', '..');
-
-function firstExisting(list) {
-  for (const p of list) { try { if (p && fs.existsSync(p)) return p; } catch (_) {} }
-  return null;
-}
-
 function injectWaJs() {
   if (NO_WAJS) { console.warn('[WA X] wa-js desativado por configuracao'); return; }
-  const file = firstExisting([
-    process.resourcesPath ? path.join(process.resourcesPath, 'wa-js', 'wppconnect-wa.js') : null,
-    path.join(ROOT, 'node_modules', '@wppconnect', 'wa-js', 'dist', 'wppconnect-wa.js'),
-    path.join(ROOT, 'vendor', 'wppconnect-wa.js')
-  ]);
-  if (!file) { console.warn('[WA X] wa-js nao encontrado; recursos avancados desativados'); return; }
+  if (!BOOT.waJs) { console.warn('[WA X] wa-js nao encontrado; recursos avancados desativados'); return; }
   try {
-    webFrame.executeJavaScript(fs.readFileSync(file, 'utf8'));
+    webFrame.executeJavaScript(BOOT.waJs);
   } catch (err) {
     console.error('[WA X] falha ao injetar wa-js:', err.message);
   }
 }
 
 function injectBundle() {
-  const dir = path.join(ROOT, 'src', 'inject');
-  const order = ['core.js', 'ui.js', 'wpp.js', 'nav.js', 'features.js', 'dashboard.js', 'tools.js', 'boot.js'];
-  const parts = [];
-  for (const f of order) {
-    const p = path.join(dir, f);
-    if (fs.existsSync(p)) parts.push(`/* ---- ${f} ---- */\n` + fs.readFileSync(p, 'utf8'));
-  }
   // O bundle roda no mundo principal do WhatsApp, onde a API exposta via
   // contextBridge pode nao estar visivel. Entregamos os assets explicitamente
   // antes dos modulos para que o logo nunca dependa desse detalhe de contexto.
   const assets = JSON.stringify({
     appVersion: APP_VERSION,
     logoDataUrl: appIconDataUrl(),
-    navLogoDataUrl: pngDataUrl(NAV_ICON_PATH),
+    navLogoDataUrl: BOOT.navLogoDataUrl || '',
     i18n: I18N_BUNDLE
   });
-  const src = `(function(){try{\nwindow.__WXTRA_ASSETS__=${assets};\n${parts.join('\n')}\n}catch(e){console.error('[WA X] inject falhou',e);}})();`;
+  const src = `(function(){try{\nwindow.__WXTRA_ASSETS__=${assets};\n${(BOOT.parts || []).join('\n')}\n}catch(e){console.error('[WA X] inject falhou',e);}})();`;
   webFrame.executeJavaScript(src).catch((err) => console.error('[WA X] bundle:', err));
 }
 

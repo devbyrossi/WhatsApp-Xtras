@@ -1,7 +1,7 @@
 {
   "name": "whatsapp-xtra",
   "productName": "WhatsApp Xtra",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "description": "WhatsApp Web desktop client with multiple accounts, scheduling, bulk sending, quick replies, themes, and privacy tools.",
   "main": "src/main/index.js",
   "author": {
@@ -25,13 +25,14 @@
     "i18n:check": "node scripts/check-i18n.js",
     "i18n:new": "node scripts/create-locale.js",
     "dist:linux": "electron-builder --linux",
-    "dist:all": "electron-builder --win --linux",
+    "dist:all": "electron-builder --win --linux --mac",
     "postinstall": "node scripts/gen-assets.js && node scripts/gen-sounds.js",
-    "test": "node scripts/check-privacy.js"
+    "test": "node scripts/check-privacy.js",
+    "dist:mac": "electron-builder --mac"
   },
   "devDependencies": {
-    "electron": "^33.0.0",
-    "electron-builder": "^25.1.8"
+    "electron": "^45.6.1",
+    "electron-builder": "^26.18.0"
   },
   "optionalDependencies": {
     "@wppconnect/wa-js": "^4.5.0"
@@ -108,7 +109,34 @@
         "repo": "WhatsApp-Xtras",
         "releaseType": "draft"
       }
-    ]
+    ],
+    "mac": {
+      "target": [
+        {
+          "target": "dmg",
+          "arch": [
+            "x64",
+            "arm64"
+          ]
+        },
+        {
+          "target": "zip",
+          "arch": [
+            "x64",
+            "arm64"
+          ]
+        }
+      ],
+      "category": "public.app-category.social-networking",
+      "icon": "assets/icon.png",
+      "identity": null,
+      "hardenedRuntime": false,
+      "gatekeeperAssess": false,
+      "artifactName": "WhatsApp-Xtra-${version}-${arch}.${ext}"
+    },
+    "dmg": {
+      "title": "WhatsApp Xtra ${version}"
+    }
   },
   "bugs": {
     "url": "https://github.com/devbyrossi/WhatsApp-Xtras/issues"
@@ -122,6 +150,6 @@
     "open-source"
   ],
   "dependencies": {
-    "electron-updater": "^6.3.9"
+    "electron-updater": "^6.8.12"
   }
 }

@@ -350,6 +350,7 @@ function localizedDefaults() {
 function deepMerge(base, extra) {
   if (!extra || typeof extra !== 'object') return base;
   for (const k of Object.keys(extra)) {
+    if (k === '__proto__' || k === 'constructor' || k === 'prototype') continue;
     const v = extra[k];
     if (v && typeof v === 'object' && !Array.isArray(v) && base[k] && typeof base[k] === 'object' && !Array.isArray(base[k])) {
       deepMerge(base[k], v);

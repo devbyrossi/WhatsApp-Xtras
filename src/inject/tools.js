@@ -744,6 +744,7 @@ footer{margin-top:28px;color:#8696a0;font-size:11.5px;text-align:center}
 /** Documento HTML pronto: mesmo cabecalho e rodape em todas as exportacoes. */
 function htmlDoc(title, meta, body, extraCss) {
   return `<!doctype html><html lang="${esc(WXtra.locale)}"><head><meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'">
 <title>${esc(title)}</title><style>${DOC_CSS}${extraCss || ''}</style></head>
 <body><div class="wrap"><h1>${esc(title)}</h1><div class="meta">${esc(meta)}</div>
 ${body}

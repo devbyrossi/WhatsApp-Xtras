@@ -15,11 +15,25 @@ function register({ store, windows, scheduler, msgdb, sounds, browser, isDev }) 
   const fail = (err) => ({ ok: false, error: String(err && err.message || err) });
 
   // -------------------------------------------------------------- settings
-  ipcMain.handle('app:get-state', () => {
+  const maskPin = (s) => Object.assign({}, s, { lockPin: '', lockPinSet: !!s.lockPin });
+
+  // Confere o PIN aqui, com limite de tentativas: 4 digitos caem em segundos sem isso
+  let pinFails = 0;
+  let pinBlockedUntil = 0;
+  ipcMain.handle('lock:verify', (_e, pin) => {
+    const stored = store.get('settings.lockPin', '');
+    if (!stored) return ok(true);
+    if (Date.now() < pinBlockedUntil) return fail(t('security.tooManyAttempts'));
+    if (String(pin) === String(stored)) { pinFails = 0; return ok(true); }
+    if (++pinFails >= 5) { pinFails = 0; pinBlockedUntil = Date.now() + 60000; }
+    return fail(t('security.wrongPin'));
+  });
+
+  ipcMain.handle('app:get-state', (_e) => {
     const systemPreference = (app.getPreferredSystemLanguages && app.getPreferredSystemLanguages()[0]) || app.getLocale();
     const systemDescriptor = i18n.getLocaleDescriptor(systemPreference);
     return ok({
-      settings: store.get('settings'),
+      settings: fromPage(_e) ? maskPin(store.get('settings')) : store.get('settings'),
       accounts: store.get('accounts', []),
       activeAccount: store.get('activeAccount'),
       quickReplies: store.get('quickReplies', []),
@@ -39,7 +53,49 @@ function register({ store, windows, scheduler, msgdb, sounds, browser, isDev }) 
     });
   });
 
+  // ---------------------------------------------------------------- seguranca
+  // O codigo do Xtra roda no MESMO mundo JavaScript da pagina do WhatsApp, entao
+  // qualquer script dali (ou um XSS vindo do conteudo de uma mensagem) consegue
+  // chamar estes canais. Tudo que toca o sistema e validado aqui, no main.
+  const fromPage = (e) => {
+    let hit = false;
+    windows.eachView((wc) => { if (wc === e.sender) hit = true; });
+    return hit;
+  };
+  const userData = path.resolve(app.getPath('userData'));
+  const savedByUser = new Set(); // caminhos que o usuario escolheu num dialogo
+  const RUNNABLE = /\.(exe|bat|cmd|com|msi|msp|scr|pif|ps1|psm1|vbs|vbe|js|jse|wsf|wsh|hta|jar|lnk|url|reg|dll|sh|command|app|appimage|desktop|dmg|pkg|deb|rpm)$/i;
+  const insideUserData = (p) => { const r = path.resolve(p); return r === userData || r.startsWith(userData + path.sep); };
+  const mayOpen = (p) => {
+    if (!p || typeof p !== 'string' || p.length > 1024) return false;
+    const r = path.resolve(p);
+    if (RUNNABLE.test(r)) return false;
+    return insideUserData(r) || savedByUser.has(r);
+  };
+  // Configuracoes que a pagina nao pode mexer: abrem o sistema ou desligam protecoes
+  const PAGE_LOCKED = new Set(['lockPin', 'lockEnabled', 'lockAfterMinutes', 'externalBrowser',
+    'autoLaunch', 'disableWaJs', 'hardwareAcceleration', 'language', 'customCss']);
+  const KNOWN_SETTINGS = new Set(Object.keys(require('./store').DEFAULTS.settings));
+
+  // Preload em sandbox pede aqui o que antes lia do disco (so as views de conta)
+  ipcMain.on('xtra:boot', (e, locale) => {
+    e.returnValue = fromPage(e) ? require('./bootdata').get(String(locale || '')) : null;
+  });
+
   ipcMain.handle('app:set-settings', (_e, partial) => {
+    if (partial && typeof partial === 'object' && !Array.isArray(partial)) {
+      // So chaves conhecidas, do mesmo tipo do padrao (barra __proto__ & cia)
+      const defaults = require('./store').DEFAULTS.settings;
+      const clean = {};
+      for (const k of Object.keys(partial)) {
+        if (!KNOWN_SETTINGS.has(k)) continue;
+        if (fromPage(_e) && PAGE_LOCKED.has(k)) continue;
+        const want = Array.isArray(defaults[k]) ? 'array' : typeof defaults[k];
+        const got = Array.isArray(partial[k]) ? 'array' : typeof partial[k];
+        if (want === got) clean[k] = partial[k];
+      }
+      partial = clean;
+    }
     if (!partial || typeof partial !== 'object' || Array.isArray(partial)) return fail(t('errors.invalidSettings'));
     if ('language' in partial) {
       const requested = String(partial.language || '');
@@ -272,13 +328,24 @@ function register({ store, windows, scheduler, msgdb, sounds, browser, isDev }) 
     const r = await dialog.showSaveDialog({ defaultPath: filename || path.basename(m.path) });
     if (r.canceled) return ok(null);
     fs.writeFileSync(r.filePath, m.buffer); // o arquivo em disco esta cifrado
+    savedByUser.add(path.resolve(r.filePath));
     return ok(r.filePath);
   });
 
   ipcMain.handle('db:stats', (_e, arg) => ok(msgdb.stats(accOf(arg))));
   ipcMain.handle('db:summary', (_e, arg) => ok(msgdb.summary(accOf(arg), arg && arg.since, arg && arg.days)));
   ipcMain.handle('db:report', (_e, arg) => ok(msgdb.report(accOf(arg), { since: arg && arg.since })));
-  ipcMain.handle('db:clear', (_e, arg) => ok(msgdb.clear(accOf(arg))));
+  ipcMain.handle('db:clear', async (_e, arg) => {
+    // Apagar o historico e irreversivel: a pagina nao decide sozinha
+    if (fromPage(_e)) {
+      const { response } = await dialog.showMessageBox({
+        type: 'warning', buttons: [t('security.confirmClear'), t('security.cancel')], defaultId: 1, cancelId: 1,
+        title: t('security.clearTitle'), message: t('security.clearMessage')
+      });
+      if (response !== 0) return fail(t('security.cancelled'));
+    }
+    return ok(msgdb.clear(accOf(arg)));
+  });
 
   // -------------------------------------------------------------- sons
   ipcMain.handle('sound:list', () => ok(sounds.list()));
@@ -357,15 +424,29 @@ function register({ store, windows, scheduler, msgdb, sounds, browser, isDev }) 
     const r = await dialog.showSaveDialog({ defaultPath: suggestedName, filters: [{ name: ext.toUpperCase(), extensions: [ext] }] });
     if (r.canceled) return ok(null);
     fs.writeFileSync(r.filePath, content, mime === 'base64' ? 'base64' : 'utf8');
+    savedByUser.add(path.resolve(r.filePath));
     return ok(r.filePath);
   });
 
-  ipcMain.handle('shell:open-path', (_e, p) => { shell.openPath(p || app.getPath('userData')); return ok(true); });
-  ipcMain.handle('shell:open-external', (_e, url) => {
-    if (/^https?:/i.test(url)) shell.openExternal(url);
+  ipcMain.handle('shell:open-path', (_e, p) => {
+    const target = p || userData;
+    if (!mayOpen(target)) return fail('caminho bloqueado');
+    shell.openPath(path.resolve(target));
     return ok(true);
   });
-  ipcMain.handle('shell:show-item', (_e, p) => { shell.showItemInFolder(p); return ok(true); });
+  ipcMain.handle('shell:open-external', (_e, url) => {
+    // Esquemas como file:, ms-msdt: ou protocolos de app executam coisas: so web e e-mail
+    try {
+      const u = new URL(String(url));
+      if (['http:', 'https:', 'mailto:'].includes(u.protocol) && String(url).length <= 4096) shell.openExternal(u.href);
+    } catch (_) {}
+    return ok(true);
+  });
+  ipcMain.handle('shell:show-item', (_e, p) => {
+    if (!mayOpen(p) && !(typeof p === 'string' && insideUserData(p))) return fail('caminho bloqueado');
+    shell.showItemInFolder(path.resolve(p));
+    return ok(true);
+  });
 
   ipcMain.handle('file:pick-image', async () => {
     const r = await dialog.showOpenDialog({ properties: ['openFile'], filters: [{ name: t('fileDialog.image'), extensions: ['png', 'jpg', 'jpeg', 'webp', 'gif'] }] });
