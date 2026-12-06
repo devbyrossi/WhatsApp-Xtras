@@ -2484,17 +2484,25 @@ F.replayOnboarding = async function () {
   }, 80);
 };
 
+/**
+ * Rotulo do botao SEM o nome do icone: o innerText vem como "Baixaric-download"
+ * (texto + nome do glifo), entao a comparacao exata com "Baixar" nunca batia e
+ * o cartao inteiro nao era reconhecido — sumia so o conteudo.
+ */
+function ownLabel(button) {
+  const own = Array.from(button.childNodes)
+    .filter((n) => n.nodeType === 3).map((n) => n.textContent.trim()).filter(Boolean)[0];
+  return own || button.innerText;
+}
+
 F.hideBanners = function () {
-  // Banner e cartao de boas-vindas so existem com a conta conectada. Na tela de
-  // login o WhatsApp cita "baixar o app" no rodape; tratar isso como banner
-  // montava o cartao do Xtra por cima do QR code (e com cores ilegiveis).
-  if (!document.querySelector('#pane-side')) {
-    document.querySelectorAll('.wx-welcome').forEach((n) => n.remove());
-    document.querySelectorAll('.wx-intro-hidden,.wx-banner-hidden').forEach((n) => {
-      n.classList.remove('wx-intro-hidden', 'wx-banner-hidden');
-    });
-    return;
-  }
+  // O convite "Baixar o WhatsApp para Windows" some tambem na tela de login. O
+  // cartao de boas-vindas do Xtra, porem, so entra com a conta conectada: no
+  // login ele cobria o QR code, com cores ilegiveis.
+  const loggedIn = !!document.querySelector('#pane-side');
+  if (!loggedIn) document.querySelectorAll('.wx-welcome,.wx-intro-hidden').forEach((n) => {
+    if (n.classList.contains('wx-welcome')) n.remove(); else n.classList.remove('wx-intro-hidden');
+  });
   if (WXtra.settings().hideAdsAndBanners === false) {
     document.querySelectorAll('.wx-banner-hidden')
       .forEach((n) => n.classList.remove('wx-banner-hidden'));
@@ -2513,7 +2521,7 @@ F.hideBanners = function () {
 
     // Na tela sem conversa aberta, o convite vira a apresentacao do WX em
     // vez de simplesmente desaparecer. Faixas menores continuam ocultas.
-    if (WXtra.matchesNative(el.innerText || el.textContent, 'downloadWelcome')) {
+    if (loggedIn && WXtra.matchesNative(el.innerText || el.textContent, 'downloadWelcome')) {
       if (F.brandWelcome(el)) continue;
     }
 
@@ -2526,7 +2534,7 @@ F.hideBanners = function () {
       cur = cur.parentElement;
       if (cur === document.body || cur.id === 'app' || cur.id === 'main' || cur.id === 'pane-side') break;
       const cta = Array.from(cur.querySelectorAll('button,[role="button"],a'))
-        .some((b) => WXtra.matchesNative(b.innerText, 'downloadAction', true));
+        .some((b) => WXtra.matchesNative(ownLabel(b), 'downloadAction', true));
       if (cta) { box = cur; break; }
     }
 
@@ -2539,6 +2547,16 @@ F.hideBanners = function () {
         if ((p.innerText || '').length > 160) break;
         box = p;
       }
+    }
+    // Esconde o cartao inteiro (com a borda), nao so o conteudo: sobe enquanto o
+    // pai for apenas um invólucro desse bloco. Nunca sobe para algo que contenha
+    // o login (QR/telefone) ou a lista de conversas.
+    for (let i = 0; i < 6; i++) {
+      const p = box.parentElement;
+      if (!p || p === document.body || p.id === 'app' || p.id === 'main' || p.id === 'pane-side') break;
+      if (p.children.length !== 1) break;
+      if (p.querySelector('canvas,input[type="tel"],#pane-side')) break;
+      box = p;
     }
     box.classList.add('wx-banner-hidden');
   }
