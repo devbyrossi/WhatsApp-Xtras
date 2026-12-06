@@ -177,5 +177,35 @@ const ok = (name, fn) => { fn(); passed++; console.log('  ok  ' + name); };
   });
 }
 
+// ------------------------------------------------------------------ queda de energia
+{
+  const file = path.join(tmp, 'whatsapp-xtra.json');
+  const load = () => {
+    for (const m of ['crypto', 'store']) delete require.cache[require.resolve(`../src/main/${m}`)];
+    return require('../src/main/store').getStore();
+  };
+  const s = load();
+  s.unlock();
+  s.patchSettings({ theme: 'oled' });
+  s.patchSettings({ onboardingSeen: true });
+
+  ok('tutorial visto e gravado na hora (sem esperar o debounce)', () => {
+    assert.strictEqual(JSON.parse(fs.readFileSync(file, 'utf8')).settings.onboardingSeen, true);
+  });
+  ok('arquivo truncado na queda de energia: restaura do backup', () => {
+    fs.writeFileSync(file, fs.readFileSync(file, 'utf8').slice(0, 40));
+    const r = load();
+    assert.strictEqual(r.get('settings.onboardingSeen'), true);
+    assert.strictEqual(r.get('settings.theme'), 'oled');
+  });
+  ok('sem backup utilizavel: usa padroes mas preserva o arquivo corrompido', () => {
+    fs.writeFileSync(file, '{"settings": {"onboar');
+    fs.writeFileSync(file + '.bak', '');
+    const r = load();
+    assert.strictEqual(r.get('settings.onboardingSeen'), false);
+    assert.ok(fs.readdirSync(tmp).some((f) => f.startsWith('whatsapp-xtra.json.corrupt-')));
+  });
+}
+
 fs.rmSync(tmp, { recursive: true, force: true });
 console.log(`\n${passed} verificacoes passaram`);

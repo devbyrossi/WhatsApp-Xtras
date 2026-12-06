@@ -23,6 +23,8 @@ const DEFAULTS = {
     autoLaunch: false,
     alwaysOnTop: false,
     hardwareAcceleration: true,
+    // Contas fora da tela gastam menos CPU (timers do WhatsApp estrangulados)
+    throttleInactiveAccounts: true,
     // `system` follows the operating system; any installed BCP 47 catalog can
     // be selected manually. Manual selection also controls WhatsApp Web.
     language: 'system',
@@ -153,10 +155,32 @@ class Store {
     this._timer = null;
   }
 
+  /**
+   * JSON do disco, ou null se nao existe/esta ilegivel. Um arquivo do app que
+   * existe mas nao abre e guardado ao lado (nao sobrescrito) para nao perder
+   * o que ainda der para recuperar.
+   */
+  _read(file) {
+    let raw;
+    try { raw = fs.readFileSync(file, 'utf8'); } catch (_) { return null; }
+    try { return JSON.parse(raw); } catch (err) {
+      console.error('[store] arquivo corrompido:', path.basename(file), err.message);
+      if (raw.trim() && file === this.file) {
+        try { fs.renameSync(file, `${file}.corrupt-${Date.now()}`); } catch (_) {}
+      }
+      return null;
+    }
+  }
+
   _load() {
     try {
-      const raw = fs.readFileSync(this.file, 'utf8');
-      const parsed = JSON.parse(raw);
+      let parsed = this._read(this.file);
+      if (!parsed) {
+        // Queda de energia no meio da gravacao: volta para a ultima versao boa
+        parsed = this._read(this.file + '.bak');
+        if (parsed) console.warn('[store] configuracoes restauradas do backup');
+      }
+      if (!parsed) return clone(DEFAULTS);
       // Existing installations already contain user-owned account/reply text;
       // never replace it with localized seed content during an upgrade.
       if (parsed.localeInitialized === undefined) parsed.localeInitialized = true;
@@ -224,7 +248,8 @@ class Store {
 
   patchSettings(partial) {
     Object.assign(this.data.settings, partial || {});
-    this.save();
+    // Marcos que nao podem se perder numa queda de energia gravam na hora
+    if (partial && 'onboardingSeen' in partial) this.saveNow(); else this.save();
     return this.data.settings;
   }
 
@@ -247,6 +272,8 @@ class Store {
     try {
       fs.mkdirSync(path.dirname(this.file), { recursive: true });
       sec.writeFileAtomic(this.file, JSON.stringify(this._serialize(), null, 2));
+      // Copia da ultima versao que sabemos estar integra (acabou de ser gravada)
+      try { fs.copyFileSync(this.file, this.file + '.bak'); } catch (_) {}
     } catch (err) {
       console.error('[store] falha ao salvar:', err.message);
     }

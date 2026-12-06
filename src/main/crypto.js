@@ -123,10 +123,20 @@ function openBuffer(buf) {
 const isSealedText = (text) => text.startsWith(TEXT_PREFIX);
 const isSealedBuffer = (buf) => buf.length >= MAGIC.length && buf.subarray(0, MAGIC.length).equals(MAGIC);
 
-/** Escrita atomica: um crash no meio nao deixa o arquivo pela metade. */
+/**
+ * Escrita atomica e duravel. O rename sozinho nao basta: sem o fsync, uma
+ * queda de energia pode deixar o NTFS com o arquivo novo vazio (o nome ja
+ * trocou, os dados ainda estavam no cache).
+ */
 function writeFileAtomic(file, data) {
   const tmp = file + '.tmp';
-  fs.writeFileSync(tmp, data);
+  const fd = fs.openSync(tmp, 'w');
+  try {
+    fs.writeFileSync(fd, data);
+    fs.fsyncSync(fd);
+  } finally {
+    fs.closeSync(fd);
+  }
   fs.renameSync(tmp, file);
 }
 
