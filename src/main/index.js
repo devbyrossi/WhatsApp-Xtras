@@ -88,11 +88,23 @@ let windows = null;
 let tray = null;
 let scheduler = null;
 
+// Janelas locais (shell, preferencias, popup) tem IPC privilegiado: nao podem
+// navegar para fora do arquivo local nem abrir janelas, e <webview> e proibido.
+app.on('web-contents-created', (_e, wc) => {
+  wc.setWindowOpenHandler(() => ({ action: 'deny' })); // as views de conta definem o proprio depois
+  wc.on('will-navigate', (event, url) => {
+    if (wc.getURL().startsWith('file://') && !url.startsWith('file://')) event.preventDefault();
+  });
+  wc.on('will-attach-webview', (event) => event.preventDefault());
+});
+
 app.on('second-instance', () => {
   if (windows) windows.showMain();
 });
 
 app.whenReady().then(async () => {
+  // Abre os dados cifrados antes de qualquer leitura de contas/agendamentos
+  store.unlock();
   // `getPreferredSystemLanguages()` representa a preferencia de interface do
   // usuario melhor que o formato regional. Um argumento de desenvolvimento ou
   // uma escolha persistida vencem a deteccao automatica.

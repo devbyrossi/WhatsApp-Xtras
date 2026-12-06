@@ -82,6 +82,7 @@
     "redo": "Refazer",
     "cut": "Recortar",
     "copy": "Copiar",
+    "copyImage": "Copiar imagem",
     "paste": "Colar",
     "selectAll": "Selecionar tudo",
     "findInChat": "Buscar na conversa",
@@ -383,5 +384,14 @@
     "encryptionSplash": [
       "criptografia de ponta a ponta"
     ]
+  },
+  "security": {
+    "confirmClear": "Apagar histórico",
+    "cancel": "Cancelar",
+    "clearTitle": "Apagar histórico",
+    "clearMessage": "Isso apaga todo o histórico de mensagens e mídias guardado pelo Xtra nesta conta, inclusive as mensagens apagadas. Não dá para desfazer.",
+    "cancelled": "Cancelado",
+    "tooManyAttempts": "Muitas tentativas. Aguarde 1 minuto.",
+    "wrongPin": "PIN incorreto"
   }
 }

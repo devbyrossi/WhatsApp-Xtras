@@ -82,6 +82,7 @@
     "redo": "Redo",
     "cut": "Cut",
     "copy": "Copy",
+    "copyImage": "Copy image",
     "paste": "Paste",
     "selectAll": "Select all",
     "findInChat": "Find in conversation",
@@ -1125,5 +1126,14 @@
     "Zoom": "Zoom",
     "Este projeto nao e afiliado ao WhatsApp ou a Meta. Ele apenas carrega o web.whatsapp.com em uma janela propria e adiciona recursos locais. Automacoes (envio em massa, auto resposta) podem violar os Termos de Servico do WhatsApp e resultar em banimento da conta. Use por sua conta e risco.": "This project is not affiliated with WhatsApp or Meta. It loads web.whatsapp.com in its own window and adds local features. Automation features (bulk sending and auto reply) may violate the WhatsApp Terms of Service and can result in an account ban. Use them at your own risk.",
     "pt-BR,en-US": "en-US"
+  },
+  "security": {
+    "confirmClear": "Delete history",
+    "cancel": "Cancel",
+    "clearTitle": "Delete history",
+    "clearMessage": "This deletes all message and media history Xtra keeps for this account, including recovered deleted messages. It cannot be undone.",
+    "cancelled": "Cancelled",
+    "tooManyAttempts": "Too many attempts. Wait 1 minute.",
+    "wrongPin": "Wrong PIN"
   }
 }

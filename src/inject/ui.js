@@ -831,7 +831,7 @@ UI.modal = function ({ title, body, actions, width, onClose }) {
   ]));
 
   const bodyEl = U.el('div', { class: 'wx-body' });
-  if (typeof body === 'string') bodyEl.innerHTML = WXtra.ts(body); else if (body) bodyEl.appendChild(body);
+  if (typeof body === 'string') bodyEl.replaceChildren(U.safeHtml(WXtra.ts(body))); else if (body) bodyEl.appendChild(body);
   modal.appendChild(bodyEl);
 
   if (actions && actions.length) {

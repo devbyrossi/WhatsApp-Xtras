@@ -72,14 +72,14 @@ document.documentElement.dir = WXtra.t('$meta.direction') || 'ltr';
 
 // --------------------------------------------------------------------------- ponte
 WXtra.send = function (channel, payload) {
-  window.postMessage({ [CH]: true, dir: 'out', kind: 'send', channel, payload }, '*');
+  window.postMessage({ [CH]: true, dir: 'out', kind: 'send', channel, payload }, location.origin);
 };
 
 WXtra.invoke = function (channel, payload) {
   const reqId = ++WXtra._reqId;
   return new Promise((resolve) => {
     WXtra._pending.set(reqId, resolve);
-    window.postMessage({ [CH]: true, dir: 'out', kind: 'invoke', channel, payload, reqId }, '*');
+    window.postMessage({ [CH]: true, dir: 'out', kind: 'invoke', channel, payload, reqId }, location.origin);
     setTimeout(() => {
       if (WXtra._pending.has(reqId)) {
         WXtra._pending.delete(reqId);
@@ -90,13 +90,17 @@ WXtra.invoke = function (channel, payload) {
 };
 
 window.addEventListener('message', (ev) => {
+  // So mensagens desta propria janela: iframes e outras janelas ficam de fora
+  if (ev.source !== window || ev.origin !== location.origin) return;
   const d = ev.data;
   if (!d || d[CH] !== true || d.dir !== 'in') return;
   if (d.type === 'reply') {
     const fn = WXtra._pending.get(d.reqId);
-    if (fn) { WXtra._pending.delete(d.reqId); fn(d.payload); }
+    if (typeof fn === 'function') { WXtra._pending.delete(d.reqId); fn(d.payload); }
     return;
   }
+  // Tipo de evento controlado por quem postou: so nomes simples
+  if (typeof d.type !== 'string' || !/^[\w:.-]{1,64}$/.test(d.type)) return;
   WXtra.bus.dispatchEvent(new CustomEvent(d.type, { detail: d.payload }));
 });
 
@@ -114,7 +118,7 @@ const U = WXtra.u = {
       if (k === 'class') n.className = attrs[k];
       else if (k === 'style' && typeof attrs[k] === 'object') Object.assign(n.style, attrs[k]);
       else if (k.startsWith('on') && typeof attrs[k] === 'function') n.addEventListener(k.slice(2).toLowerCase(), attrs[k]);
-      else if (k === 'html') n.innerHTML = WXtra.ts(attrs[k]);
+      else if (k === 'html') n.replaceChildren(U.safeHtml(WXtra.ts(attrs[k])));
       else if (attrs[k] != null) n.setAttribute(k, (k === 'title' || k === 'placeholder' || k === 'aria-label') ? WXtra.ts(attrs[k]) : attrs[k]);
     }
     for (const c of [].concat(children || [])) {
@@ -122,6 +126,26 @@ const U = WXtra.u = {
       n.appendChild(typeof c === 'string' ? document.createTextNode(WXtra.ts(c)) : c);
     }
     return n;
+  },
+
+  /**
+   * HTML de icones/trechos para o DOM, sem script: o template e inerte, e o
+   * que sobra depois da limpeza (elementos ativos, on*=, javascript:) e adotado.
+   */
+  safeHtml(markup) {
+    const tpl = document.createElement('template');
+    tpl.innerHTML = String(markup == null ? '' : markup);
+    tpl.content.querySelectorAll('script,iframe,object,embed,link,meta,base,form,style').forEach((n) => n.remove());
+    tpl.content.querySelectorAll('*').forEach((n) => {
+      for (const a of Array.from(n.attributes)) {
+        const name = a.name.toLowerCase();
+        const val = String(a.value).trim().toLowerCase();
+        if (name.startsWith('on') || ((name === 'href' || name === 'xlink:href' || name === 'src') && /^(javascript|data:text\/html)/.test(val))) {
+          n.removeAttribute(a.name);
+        }
+      }
+    });
+    return tpl.content;
   },
 
   sleep: (ms) => new Promise((r) => setTimeout(r, ms)),
@@ -137,10 +161,45 @@ const U = WXtra.u = {
     return null;
   },
 
-  observe(target, fn, opts) {
+  /** Observador proprio (alvos pequenos ou com opcoes especificas). */
+  observeRaw(target, fn, opts) {
     const mo = new MutationObserver(fn);
     mo.observe(target || document.body, opts || { childList: true, subtree: true });
     return mo;
+  },
+
+  /**
+   * Quem observa o `document.body` divide UM so MutationObserver. Eram ~10
+   * observadores recebendo cada mutacao do WhatsApp (rolar uma conversa gera
+   * milhares); agora e um registro de mutacoes e uma rodada de varreduras a
+   * cada 150 ms, e nada roda enquanto a pagina esta oculta (conta inativa).
+   */
+  _hub: { subs: new Set(), mo: null, timer: null, dirty: false },
+  observe(target, fn, opts) {
+    if (opts || (target && target !== document.body)) return U.observeRaw(target, fn, opts);
+    const h = U._hub;
+    h.subs.add(fn);
+    if (!h.mo) {
+      h.mo = new MutationObserver(() => { h.dirty = true; U._hubKick(); });
+      h.mo.observe(document.body, { childList: true, subtree: true });
+      document.addEventListener('visibilitychange', () => { if (!document.hidden) U._hubKick(); });
+    }
+    return { disconnect: () => { h.subs.delete(fn); } };
+  },
+  _hubKick() {
+    const h = U._hub;
+    if (h.timer || document.hidden) return; // oculta: acumula e roda ao reaparecer
+    h.timer = setTimeout(() => {
+      h.timer = null;
+      if (!h.dirty) return;
+      h.dirty = false;
+      for (const f of Array.from(h.subs)) { try { f(); } catch (_) {} }
+    }, 150);
+  },
+
+  /** setInterval que nao gasta CPU com a pagina oculta. */
+  every(fn, ms) {
+    return setInterval(() => { if (!document.hidden) fn(); }, ms);
   },
 
   debounce(fn, ms) {
@@ -162,7 +221,9 @@ const U = WXtra.u = {
 
   csv(rows) {
     return rows.map((r) => r.map((c) => {
-      const v = c == null ? '' : String(c);
+      let v = c == null ? '' : String(c);
+      // Injecao de formula: uma mensagem "=HYPERLINK(...)" viraria comando no Excel
+      if (/^[=@\t\r]|^[+-](?![\d.,\s]*$)/.test(v)) v = "'" + v;
       return /[";\n,]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v;
     }).join(',')).join('\r\n');
   },

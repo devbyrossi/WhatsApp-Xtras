@@ -169,7 +169,7 @@ function createAccountView(accountId) {
       ],
       contextIsolation: true,
       nodeIntegration: false,
-      sandbox: false,
+      sandbox: true, // renderiza conteudo remoto: sem o sandbox do Chromium um bug vira acesso ao PC
       session: ses,
       spellcheck: !!storeRef.get('settings.spellcheck'),
       backgroundThrottling: false
@@ -187,7 +187,14 @@ function createAccountView(accountId) {
 
   // Links externos sempre saem para o navegador do sistema
   const browser = require('./browser');
-  const isInternal = (u) => /^https:\/\/(web|call)\.whatsapp\.com/i.test(u) || u === 'about:blank';
+  // Host EXATO: um prefixo (^https://web.whatsapp.com) aceitaria tambem
+  // https://web.whatsapp.com.site-malicioso.com, aberto com a sessao e o preload.
+  const INTERNAL_HOSTS = new Set(['web.whatsapp.com', 'call.whatsapp.com']);
+  const isInternal = (u) => {
+    if (u === 'about:blank') return true;
+    try { const p = new URL(String(u)); return p.protocol === 'https:' && !p.username && !p.password && INTERNAL_HOSTS.has(p.hostname); }
+    catch (_) { return false; }
+  };
 
   wc.setWindowOpenHandler(({ url }) => {
     // Ligacoes de voz/video pedem uma janela propria via window.open. Negar
@@ -206,7 +213,7 @@ function createAccountView(accountId) {
             session: ses,
             contextIsolation: true,
             nodeIntegration: false,
-            sandbox: false,
+            sandbox: true, // sem preload: nada a ler do disco
             backgroundThrottling: false,
             autoplayPolicy: 'no-user-gesture-required'
           }
@@ -297,8 +304,14 @@ function createAccountView(accountId) {
 function hardenSession(ses) {
   // Permissoes: liberamos apenas o que o WhatsApp Web realmente precisa
   const ALLOW = new Set(['notifications', 'media', 'clipboard-read', 'clipboard-sanitized-write', 'fullscreen', 'display-capture', 'audioCapture', 'videoCapture', 'persistent-storage']);
-  ses.setPermissionRequestHandler((_wc, permission, cb) => cb(ALLOW.has(permission)));
-  ses.setPermissionCheckHandler((_wc, permission) => ALLOW.has(permission));
+  // Camera, microfone, captura de tela e area de transferencia so para o
+  // proprio WhatsApp: a origem de quem pede tambem conta, nao so o tipo.
+  const WA_HOST = /(^|\.)whatsapp\.(com|net)$/i;
+  const hostOf = (u) => { try { return new URL(String(u)).hostname; } catch (_) { return ''; } };
+  ses.setPermissionRequestHandler((wc, permission, cb, details) =>
+    cb(ALLOW.has(permission) && WA_HOST.test(hostOf((details && details.requestingUrl) || (wc && wc.getURL()) || ''))));
+  ses.setPermissionCheckHandler((wc, permission, origin) =>
+    ALLOW.has(permission) && WA_HOST.test(hostOf(origin || (wc && wc.getURL()) || '')));
 
   // Remove o banner "baixe o app" mantendo o Referer correto
   ses.webRequest.onBeforeSendHeaders((details, cb) => {
@@ -366,6 +379,20 @@ function layout() {
   }
 }
 
+/**
+ * Conta na tela roda sem limites; as demais ficam com os timers/animacoes do
+ * WhatsApp estrangulados pelo Chromium. Mensagens continuam chegando (o
+ * websocket nao e afetado) e as notificacoes saem normalmente — so o trabalho
+ * de fundo da interface deixa de competir por CPU. Desligavel em
+ * settings.throttleInactiveAccounts.
+ */
+function applyThrottling() {
+  const on = storeRef.get('settings.throttleInactiveAccounts', true) !== false;
+  for (const [id, entry] of views) {
+    try { entry.view.webContents.setBackgroundThrottling(on ? id !== activeId : false); } catch (_) {}
+  }
+}
+
 function switchAccount(accountId) {
   if (!views.has(accountId)) createAccountView(accountId);
   const contentView = mainWin.contentView;
@@ -376,6 +403,7 @@ function switchAccount(accountId) {
   }
   activeId = accountId;
   storeRef.set('activeAccount', accountId);
+  applyThrottling();
   layout();
   sendToShell('wa:account-switched', accountId);
   const entry = views.get(accountId);
@@ -420,7 +448,8 @@ function sendToShell(channel, payload) {
 }
 
 function pushSettings(accountId) {
-  const settings = storeRef.get('settings');
+  // A pagina so precisa saber SE ha PIN; quem confere e o processo principal
+  const settings = Object.assign({}, storeRef.get('settings'), { lockPin: '', lockPinSet: !!storeRef.get('settings.lockPin') });
   const payload = {
     settings,
     quickReplies: storeRef.get('quickReplies', []),

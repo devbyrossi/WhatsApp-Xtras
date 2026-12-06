@@ -11,6 +11,7 @@
 const fs = require('fs');
 const path = require('path');
 const { app } = require('electron');
+const sec = require('./crypto');
 
 const DEFAULTS = {
   localeInitialized: false,
@@ -22,6 +23,8 @@ const DEFAULTS = {
     autoLaunch: false,
     alwaysOnTop: false,
     hardwareAcceleration: true,
+    // Contas fora da tela gastam menos CPU (timers do WhatsApp estrangulados)
+    throttleInactiveAccounts: true,
     // `system` follows the operating system; any installed BCP 47 catalog can
     // be selected manually. Manual selection also controls WhatsApp Web.
     language: 'system',
@@ -135,24 +138,90 @@ const DEFAULTS = {
   bulkHistory: []
 };
 
+/**
+ * Dados pessoais: contas (telefone/foto), agendamentos, notas, etiquetas por
+ * conversa, sons por contato (a chave e o numero) e historico de envios. Vao
+ * cifrados no arquivo. O restante (tema, idioma...) fica legivel porque algumas
+ * preferencias precisam ser lidas antes do `ready`, quando o cofre do sistema
+ * ainda nao abre — por isso a decifragem e um passo a parte (`unlock`).
+ */
+const SENSITIVE = ['accounts', 'scheduled', 'notes', 'chatLabels', 'bulkHistory', 'contactSounds', 'pinned'];
+
 class Store {
   constructor(file) {
     this.file = file;
+    this._sealed = {};  // chave -> bloco cifrado ainda nao aberto
     this.data = this._load();
     this._timer = null;
   }
 
+  /**
+   * JSON do disco, ou null se nao existe/esta ilegivel. Um arquivo do app que
+   * existe mas nao abre e guardado ao lado (nao sobrescrito) para nao perder
+   * o que ainda der para recuperar.
+   */
+  _read(file) {
+    let raw;
+    try { raw = fs.readFileSync(file, 'utf8'); } catch (_) { return null; }
+    try { return JSON.parse(raw); } catch (err) {
+      console.error('[store] arquivo corrompido:', path.basename(file), err.message);
+      if (raw.trim() && file === this.file) {
+        try { fs.renameSync(file, `${file}.corrupt-${Date.now()}`); } catch (_) {}
+      }
+      return null;
+    }
+  }
+
   _load() {
     try {
-      const raw = fs.readFileSync(this.file, 'utf8');
-      const parsed = JSON.parse(raw);
+      let parsed = this._read(this.file);
+      if (!parsed) {
+        // Queda de energia no meio da gravacao: volta para a ultima versao boa
+        parsed = this._read(this.file + '.bak');
+        if (parsed) console.warn('[store] configuracoes restauradas do backup');
+      }
+      if (!parsed) return clone(DEFAULTS);
       // Existing installations already contain user-owned account/reply text;
       // never replace it with localized seed content during an upgrade.
       if (parsed.localeInitialized === undefined) parsed.localeInitialized = true;
+      this._takeSealed(parsed);
       return migrate(deepMerge(clone(DEFAULTS), parsed));
     } catch (_) {
       return clone(DEFAULTS);
     }
+  }
+
+  /** Separa os blocos cifrados do resto; ate o unlock valem os padroes. */
+  _takeSealed(parsed) {
+    for (const k of SENSITIVE) {
+      if (parsed[k] && typeof parsed[k] === 'object' && typeof parsed[k].$enc === 'string') {
+        this._sealed[k] = parsed[k].$enc;
+        delete parsed[k];
+      }
+    }
+    const pin = parsed.settings && parsed.settings.lockPin;
+    if (typeof pin === 'string' && sec.isSealedText(pin)) {
+      this._sealed.lockPin = pin;
+      parsed.settings.lockPin = '';
+    }
+  }
+
+  /**
+   * Abre os dados cifrados. Chamar uma vez, logo no `ready`. Sem cofre do
+   * sistema nada e cifrado (e o que ja estava cifrado continua intocado).
+   */
+  unlock() {
+    sec.init();
+    for (const k of Object.keys(this._sealed)) {
+      const plain = sec.openText(this._sealed[k]);
+      if (plain == null) continue; // chave ilegivel: preserva o bloco como esta
+      try {
+        if (k === 'lockPin') this.data.settings.lockPin = plain;
+        else this.data[k] = JSON.parse(plain);
+        delete this._sealed[k];
+      } catch (_) {}
+    }
+    this.save(); // dados antigos em texto puro passam a ser gravados cifrados
   }
 
   get(keyPath, fallback) {
@@ -179,7 +248,8 @@ class Store {
 
   patchSettings(partial) {
     Object.assign(this.data.settings, partial || {});
-    this.save();
+    // Marcos que nao podem se perder numa queda de energia gravam na hora
+    if (partial && 'onboardingSeen' in partial) this.saveNow(); else this.save();
     return this.data.settings;
   }
 
@@ -201,12 +271,24 @@ class Store {
     clearTimeout(this._timer);
     try {
       fs.mkdirSync(path.dirname(this.file), { recursive: true });
-      const tmp = this.file + '.tmp';
-      fs.writeFileSync(tmp, JSON.stringify(this.data, null, 2), 'utf8');
-      fs.renameSync(tmp, this.file);
+      sec.writeFileAtomic(this.file, JSON.stringify(this._serialize(), null, 2));
+      // Copia da ultima versao que sabemos estar integra (acabou de ser gravada)
+      try { fs.copyFileSync(this.file, this.file + '.bak'); } catch (_) {}
     } catch (err) {
       console.error('[store] falha ao salvar:', err.message);
     }
+  }
+
+  /** O que vai para o disco: sensivel cifrado; o que nao abriu volta como estava. */
+  _serialize() {
+    const out = Object.assign({}, this.data, { settings: Object.assign({}, this.data.settings) });
+    for (const k of SENSITIVE) {
+      if (this._sealed[k]) out[k] = { $enc: this._sealed[k] };
+      else if (sec.enabled()) out[k] = { $enc: sec.sealText(JSON.stringify(this.data[k])) };
+    }
+    if (this._sealed.lockPin) out.settings.lockPin = this._sealed.lockPin;
+    else if (sec.enabled() && out.settings.lockPin) out.settings.lockPin = sec.sealText(String(out.settings.lockPin));
+    return out;
   }
 
   exportTo(dest) {
@@ -268,6 +350,7 @@ function localizedDefaults() {
 function deepMerge(base, extra) {
   if (!extra || typeof extra !== 'object') return base;
   for (const k of Object.keys(extra)) {
+    if (k === '__proto__' || k === 'constructor' || k === 'prototype') continue;
     const v = extra[k];
     if (v && typeof v === 'object' && !Array.isArray(v) && base[k] && typeof base[k] === 'object' && !Array.isArray(base[k])) {
       deepMerge(base[k], v);

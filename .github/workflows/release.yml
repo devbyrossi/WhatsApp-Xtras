@@ -67,6 +67,9 @@ jobs:
           - os: ubuntu-latest
             platform: Linux
             args: --linux
+          - os: macos-latest
+            platform: macOS
+            args: --mac
 
     steps:
       - name: Checkout repository
@@ -96,4 +99,5 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           USE_SYSTEM_FPM: 'true'
+          CSC_IDENTITY_AUTO_DISCOVERY: 'false' # macOS sem certificado Apple
         run: npx electron-builder ${{ matrix.args }} --publish always

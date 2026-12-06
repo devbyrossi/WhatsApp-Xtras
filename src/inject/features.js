@@ -179,7 +179,7 @@ F.togglePeek = function (force, opts) {
 F.initPrivacyWatch = function () {
   const scan = U.throttle(() => F.privacyScan(), 400);
   U.observe(document.body, scan);
-  setInterval(scan, 2000);
+  U.every(scan, 2000);
   scan();
 };
 
@@ -197,11 +197,12 @@ F.lock = function () {
   });
   const err = U.el('div', { class: 'wx-muted', style: { marginTop: '10px', color: 'var(--wx-danger)' } });
 
-  const tryUnlock = () => {
-    if (!s.lockPin || input.value === s.lockPin) {
+  const tryUnlock = async () => {
+    const r = s.lockPinSet ? await WXtra.invoke('lock:verify', input.value) : { ok: true };
+    if (r && r.ok) {
       F.unlock();
     } else {
-      err.textContent = WXtra.ts('PIN incorreto');
+      err.textContent = (r && r.error) || WXtra.ts('PIN incorreto');
       input.value = '';
       input.style.animation = 'none';
       requestAnimationFrame(() => { input.style.animation = 'wxIn .2s'; });
@@ -213,7 +214,7 @@ F.lock = function () {
     U.el('div', { class: 'box' }, [
       U.el('div', { style: { fontSize: '40px', marginBottom: '10px' } }, ['🔒']),
       U.el('h2', {}, ['WhatsApp Xtra bloqueado']),
-      U.el('div', { class: 'wx-muted' }, [s.lockPin ? 'Digite seu PIN para continuar' : 'Nenhum PIN definido - pressione Enter']),
+      U.el('div', { class: 'wx-muted' }, [s.lockPinSet ? 'Digite seu PIN para continuar' : 'Nenhum PIN definido - pressione Enter']),
       input, err
     ])
   ]);
@@ -281,7 +282,8 @@ F.notify = function ({ title, body, chatId, soundChatIds, chatMuted, isGroup, av
     // particular, uma conversa pode alternar entre @lid e @c.us; o som do
     // contato deve acompanhar a conversa, nao o formato do identificador.
     soundChatIds: Array.from(new Set((soundChatIds || [chatId]).filter(Boolean))),
-    avatar: avatar || '', thumb: thumb || '', time: Number(time) || Date.now()
+    avatar: avatar || '', avatarUrl: avatar ? '' : WA.profilePicUrl(chatId),
+    thumb: thumb || '', time: Number(time) || Date.now()
   });
 
   if (keyword) UI.toast(`Palavra-chave "${keyword}" em ${title}`, 'warn', 6000);
@@ -362,7 +364,7 @@ F.initBadge = function () {
   const push = U.throttle(() => {
     try { WXtra.send('wa:badge', WA.totalUnread()); } catch (_) {}
   }, 2500);
-  setInterval(push, 5000);
+  U.every(push, 5000);
   const side = document.querySelector('#pane-side');
   if (side) U.observe(side, push);
   push();
@@ -701,7 +703,9 @@ F.initRecorder = function () {
   // conversa, sincronizar) — e isso enchia o banco de mensagens de anos atras,
   // bagunçando os relatorios. Aqui so entra o que e recente de fato; a
   // indexacao do historico continua sendo feita de proposito em outro ponto.
-  const LIVE_WINDOW = 24 * 3600 * 1000;
+  // 3 dias cobre o prazo em que o WhatsApp ainda deixa apagar para todos; mensagem
+  // que chegou com o app fechado entra aqui e nao se perde.
+  const LIVE_WINDOW = 3 * 24 * 3600 * 1000;
   try {
     const MsgStore = WA.store('MsgStore');
     if (MsgStore && MsgStore.on && !F._msgStoreHooked) {
@@ -884,7 +888,7 @@ F.initDomRecorder = function () {
   }, 1200);
 
   U.observe(document.body, scan);
-  setInterval(scan, 5000);
+  U.every(scan, 5000);
   scan();
 };
 
@@ -1416,7 +1420,7 @@ F.initRevokeScanner = function () {
 
   F.scanRevoked = scan;
   U.observe(document.body, scan);
-  setInterval(scan, 3000);
+  U.every(scan, 3000);
   scan();
 };
 
@@ -1981,7 +1985,7 @@ F.initSplashWatch = function () {
     } catch (_) {}
   }, 250);
 
-  mo = U.observe(document.body, scan);
+  mo = U.observeRaw(document.body, scan);
   timer = setInterval(scan, 500);
   // Rede de seguranca: se o splash nunca sair, nao ficamos varrendo para sempre
   setTimeout(done, 180000);
@@ -2481,7 +2485,25 @@ F.replayOnboarding = async function () {
   }, 80);
 };
 
+/**
+ * Rotulo do botao SEM o nome do icone: o innerText vem como "Baixaric-download"
+ * (texto + nome do glifo), entao a comparacao exata com "Baixar" nunca batia e
+ * o cartao inteiro nao era reconhecido — sumia so o conteudo.
+ */
+function ownLabel(button) {
+  const own = Array.from(button.childNodes)
+    .filter((n) => n.nodeType === 3).map((n) => n.textContent.trim()).filter(Boolean)[0];
+  return own || button.innerText;
+}
+
 F.hideBanners = function () {
+  // O convite "Baixar o WhatsApp para Windows" some tambem na tela de login. O
+  // cartao de boas-vindas do Xtra, porem, so entra com a conta conectada: no
+  // login ele cobria o QR code, com cores ilegiveis.
+  const loggedIn = !!document.querySelector('#pane-side');
+  if (!loggedIn) document.querySelectorAll('.wx-welcome,.wx-intro-hidden').forEach((n) => {
+    if (n.classList.contains('wx-welcome')) n.remove(); else n.classList.remove('wx-intro-hidden');
+  });
   if (WXtra.settings().hideAdsAndBanners === false) {
     document.querySelectorAll('.wx-banner-hidden')
       .forEach((n) => n.classList.remove('wx-banner-hidden'));
@@ -2500,7 +2522,7 @@ F.hideBanners = function () {
 
     // Na tela sem conversa aberta, o convite vira a apresentacao do WX em
     // vez de simplesmente desaparecer. Faixas menores continuam ocultas.
-    if (WXtra.matchesNative(el.innerText || el.textContent, 'downloadWelcome')) {
+    if (loggedIn && WXtra.matchesNative(el.innerText || el.textContent, 'downloadWelcome')) {
       if (F.brandWelcome(el)) continue;
     }
 
@@ -2513,7 +2535,7 @@ F.hideBanners = function () {
       cur = cur.parentElement;
       if (cur === document.body || cur.id === 'app' || cur.id === 'main' || cur.id === 'pane-side') break;
       const cta = Array.from(cur.querySelectorAll('button,[role="button"],a'))
-        .some((b) => WXtra.matchesNative(b.innerText, 'downloadAction', true));
+        .some((b) => WXtra.matchesNative(ownLabel(b), 'downloadAction', true));
       if (cta) { box = cur; break; }
     }
 
@@ -2526,6 +2548,16 @@ F.hideBanners = function () {
         if ((p.innerText || '').length > 160) break;
         box = p;
       }
+    }
+    // Esconde o cartao inteiro (com a borda), nao so o conteudo: sobe enquanto o
+    // pai for apenas um invólucro desse bloco. Nunca sobe para algo que contenha
+    // o login (QR/telefone) ou a lista de conversas.
+    for (let i = 0; i < 6; i++) {
+      const p = box.parentElement;
+      if (!p || p === document.body || p.id === 'app' || p.id === 'main' || p.id === 'pane-side') break;
+      if (p.children.length !== 1) break;
+      if (p.querySelector('canvas,input[type="tel"],#pane-side')) break;
+      box = p;
     }
     box.classList.add('wx-banner-hidden');
   }
@@ -2548,9 +2580,9 @@ F.initBannerWatch = function () {
     // A tela sem conversa aberta leva a apresentacao do Xtra no lugar do
     // cartao promocional do WhatsApp.
     try { if (WXtra.dash) WXtra.dash.mountWelcome(); } catch (_) {}
-  }, 80);
+  }, 600);
   U.observe(document.body, scan);
-  setInterval(scan, 3000);
+  U.every(scan, 3000);
   scan();
 };
 

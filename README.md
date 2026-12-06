@@ -96,6 +96,7 @@ Settings, sessions and Xtra data are stored locally on your computer. The projec
 - **Ghost mode:** control read receipts, online presence and typing indicator.
 - Blur messages, chat list, photos and names.
 - Password lock.
+- Local data (message history, media, schedules, notes, labels, saved PIN) is encrypted at rest with AES-256-GCM; the key is protected by the OS vault (Windows DPAPI, macOS Keychain, Linux libsecret). Without a vault the app warns and stores plain text.
 - Global notification pause and per-account mute.
 
 </details>
@@ -140,10 +141,11 @@ Get the latest installer from [Releases](https://github.com/devbyrossi/WhatsApp-
 | Windows (portable) | `WhatsApp-Xtra-Portable-x.y.z.exe` | — |
 | Linux | `.AppImage` | ✅ |
 | Linux | `.deb` / `.rpm` / `.tar.gz` | — |
+| macOS (Apple Silicon / Intel) | `WhatsApp-Xtra-x.y.z-arm64.dmg` / `-x64.dmg` | — |
 
 Installed versions check GitHub for updates, download them in the background and ask to restart — no reinstall needed. You can also use **Help → Check for updates**.
 
-> Builds are not code-signed yet, so Windows SmartScreen may warn on first install: choose **More info → Run anyway**.
+> Builds are not code-signed yet. Windows SmartScreen may warn on first install (**More info → Run anyway**). On macOS, right-click the app → **Open** (or run `xattr -cr "/Applications/WhatsApp Xtra.app"`). Without a signing certificate, macOS cannot auto-update: download new versions from Releases.
 
 
 ### Requirements
@@ -173,7 +175,8 @@ npm run dev
 | Windows | `npm run dist:win` | NSIS installer `.exe` |
 | Windows portable | `npm run dist:win:portable` | Portable `.exe` |
 | Linux | `npm run dist:linux` | AppImage, DEB, RPM and TAR.GZ |
-| Windows + Linux | `npm run dist:all` | All configured formats |
+| macOS | `npm run dist:mac` (on a Mac) | DMG and ZIP, Intel and Apple Silicon |
+| All | `npm run dist:all` | All configured formats |
 
 Artifacts are saved to `dist/`. The Windows installer works both for a first install and for updates: accounts, sessions, history and preferences are kept.
 

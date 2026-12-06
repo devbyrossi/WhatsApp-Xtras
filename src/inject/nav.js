@@ -548,6 +548,6 @@ NAV.watch = function () {
     } catch (_) {}
   }, 1200);
   U.observe(document.body, check);
-  setInterval(check, 4000);
+  U.every(check, 4000);
   check();
 };

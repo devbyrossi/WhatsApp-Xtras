@@ -17,9 +17,10 @@
 const fs = require('fs');
 const path = require('path');
 const { app } = require('electron');
+const sec = require('./crypto');
 
 const MAX_MEM = 6000;        // mensagens em memoria por conta
-const FLUSH_MS = 1500;
+const FLUSH_MS = 750;
 
 let baseDir = null;
 const accounts = new Map(); // accountId -> { index:Map, tokens:Map, order:[], queue:[], timer, dir }
@@ -59,6 +60,54 @@ function init() {
   fs.mkdirSync(baseDir, { recursive: true });
 }
 
+/**
+ * Linhas de um .ndjson ja decifradas (dado antigo em texto puro passa direto).
+ * `.lost` conta as que nao abriram — quem reescreve o arquivo precisa checar,
+ * senao uma chave ilegivel viraria perda definitiva dos registros.
+ */
+function readLines(file) {
+  const out = [];
+  out.lost = 0;
+  let raw;
+  try { raw = fs.readFileSync(file, 'utf8'); } catch (_) { return out; }
+  for (const line of raw.split('\n')) {
+    const text = line.trim();
+    if (!text) continue;
+    const plain = sec.openText(text);
+    if (plain == null) out.lost++; else out.push(plain);
+  }
+  return out;
+}
+
+const parseAll = (lines) => lines.map((l) => { try { return JSON.parse(l); } catch (_) { return null; } }).filter(Boolean);
+
+/** Cifra de uma vez o que ficou em texto puro de versoes anteriores. */
+function migrateText(file) {
+  if (!sec.enabled() || !fs.existsSync(file)) return;
+  try {
+    const raw = fs.readFileSync(file, 'utf8').split('\n').filter((l) => l.trim());
+    if (!raw.length || raw.every((l) => sec.isSealedText(l.trim()))) return;
+    const lines = readLines(file);
+    if (lines.lost) return; // mistura com algo ilegivel: nao mexe
+    sec.writeFileAtomic(file, lines.map((l) => sec.sealText(l)).join('\n') + '\n');
+  } catch (err) { console.warn('[msgdb] migracao falhou:', err.message); }
+}
+
+/** Midias antigas, sem travar o boot: um arquivo por vez. */
+async function migrateMedia(dir) {
+  if (!sec.enabled()) return;
+  let files = [];
+  try { files = fs.readdirSync(dir); } catch (_) { return; }
+  for (const f of files) {
+    try {
+      const full = path.join(dir, f);
+      const buf = fs.readFileSync(full);
+      if (!sec.isSealedBuffer(buf)) sec.writeFileAtomic(full, sec.sealBuffer(buf));
+    } catch (_) {}
+    await new Promise((r) => setImmediate(r));
+  }
+}
+
 function ctx(accountId) {
   const id = accountId || 'default';
   if (accounts.has(id)) return accounts.get(id);
@@ -66,7 +115,13 @@ function ctx(accountId) {
   fs.mkdirSync(path.join(dir, 'media'), { recursive: true });
   const c = { dir, index: new Map(), tokens: new Map(), order: [], queue: [], timer: null, nextSeq: 1 };
   accounts.set(id, c);
+  c.deleted = new Map(); // token -> registro de apagada (evita duplicar/rebaixar)
+  sec.init();
+  migrateText(path.join(dir, 'recent.ndjson'));
+  migrateText(path.join(dir, 'deleted.ndjson'));
+  migrateMedia(path.join(dir, 'media'));
   loadRecent(c);
+  for (const rec of parseAll(readLines(path.join(dir, 'deleted.ndjson')))) trackDeleted(c, rec);
   return c;
 }
 
@@ -74,12 +129,15 @@ function loadRecent(c) {
   const file = path.join(c.dir, 'recent.ndjson');
   if (!fs.existsSync(file)) return;
   try {
+    // Le do fim para o comeco e decifra so ate encher a memoria: um arquivo de
+    // varios dias nao precisa ser todo aberto para subir o app.
     const lines = fs.readFileSync(file, 'utf8').split('\n');
-    // Le do fim para o comeco para manter as mais novas quando estourar o limite
     for (let i = lines.length - 1; i >= 0 && c.index.size < MAX_MEM; i--) {
-      const line = lines[i].trim();
-      if (!line) continue;
+      const raw = lines[i].trim();
+      if (!raw) continue;
       try {
+        const line = sec.openText(raw);
+        if (line == null) continue;
         const rec = JSON.parse(line);
         if (rec && rec.id && !c.index.has(rec.id)) {
           indexRecord(c, rec);
@@ -111,7 +169,7 @@ function flush(c) {
   }
   c.queue.length = 0;
   for (const [f, lines] of byFile) {
-    try { fs.appendFileSync(path.join(c.dir, f), lines.join('\n') + '\n', 'utf8'); }
+    try { fs.appendFileSync(path.join(c.dir, f), lines.map((l) => sec.sealText(l)).join('\n') + '\n', 'utf8'); }
     catch (err) { console.warn('[msgdb] append falhou:', err.message); }
   }
 }
@@ -166,7 +224,7 @@ function attachMedia(accountId, msgId, { ext, base64, mimetype, filename }) {
   const safe = String(msgId).replace(/[^\w.-]/g, '_').slice(0, 120);
   const file = path.join(c.dir, 'media', `${safe}.${(ext || 'bin').replace(/[^\w]/g, '')}`);
   try {
-    fs.writeFileSync(file, Buffer.from(base64, 'base64'));
+    fs.writeFileSync(file, sec.sealBuffer(Buffer.from(base64, 'base64')));
   } catch (err) {
     console.warn('[msgdb] midia falhou:', err.message);
     return null;
@@ -179,10 +237,45 @@ function attachMedia(accountId, msgId, { ext, base64, mimetype, filename }) {
   return media;
 }
 
+const hasContent = (r) => !!(r && (r.body || (r.media && r.media.file)));
+
+function trackDeleted(c, rec) {
+  for (const token of idTokens(rec.id)) c.deleted.set(token, rec);
+}
+
+function findDeleted(c, id) {
+  for (const token of idTokens(id)) if (c.deleted.has(token)) return c.deleted.get(token);
+  return null;
+}
+
+/**
+ * Procura no arquivo quando a mensagem ja saiu do indice em memoria (limite de
+ * MAX_MEM por conta). Sem isso, numa conta movimentada, apagar uma mensagem de
+ * ha alguns dias perdia o conteudo mesmo ele estando gravado em disco.
+ */
+function findOnDisk(c, id) {
+  flush(c);
+  const wanted = new Set(idTokens(id));
+  const lines = readLines(path.join(c.dir, 'recent.ndjson'));
+  for (let i = lines.length - 1; i >= 0; i--) {
+    try {
+      const rec = JSON.parse(lines[i]);
+      if (rec && rec.id && idTokens(rec.id).some((t) => wanted.has(t))) return rec; // a linha mais nova tem a midia
+    } catch (_) {}
+  }
+  return null;
+}
+
 /** Marca como apagada e move para o registro permanente. */
 function markDeleted(accountId, msgId, extra) {
   const c = ctx(accountId);
-  const rec = findRecord(c, msgId);
+  const rec = findRecord(c, msgId) || findOnDisk(c, msgId);
+
+  // Tres caminhos (evento, store, varredura) avisam da mesma exclusao. Se ja ha
+  // registro, nao duplica nem troca um com conteudo por outro vazio.
+  const prev = findDeleted(c, msgId);
+  if (prev && (hasContent(prev) || !hasContent(rec))) return prev;
+
   const out = Object.assign(
     {
       id: msgId,
@@ -204,6 +297,7 @@ function markDeleted(accountId, msgId, extra) {
   );
   append(c, 'deleted.ndjson', out);
   flush(c);
+  trackDeleted(c, out);
   return out;
 }
 
@@ -225,13 +319,14 @@ function get(accountId, msgId) {
     filename: (r.media && r.media.filename) || ''
   });
   if (hit) return shape(hit);
+  const onDisk = findOnDisk(c, msgId);
+  if (onDisk) return shape(onDisk);
 
   const file = path.join(c.dir, 'deleted.ndjson');
   if (!fs.existsSync(file)) return null;
   try {
-    const lines = fs.readFileSync(file, 'utf8').split('\n');
+    const lines = readLines(file);
     for (let i = lines.length - 1; i >= 0; i--) {
-      if (!lines[i].trim()) continue;
       const rec = JSON.parse(lines[i]);
       if (rec) {
         const wanted = new Set(idTokens(msgId));
@@ -250,12 +345,9 @@ function listDeleted(accountId, opts) {
   if (!fs.existsSync(file)) return { items: [], total: 0 };
   flush(c);
 
-  let raw;
-  try { raw = fs.readFileSync(file, 'utf8'); } catch (_) { return { items: [], total: 0 }; }
-
   const seen = new Set();
   const all = [];
-  const lines = raw.split('\n');
+  const lines = readLines(file);
   for (let i = lines.length - 1; i >= 0; i--) {
     const line = lines[i].trim();
     if (!line) continue;
@@ -306,15 +398,16 @@ function getMedia(accountId, msgId) {
   const c = ctx(accountId);
   const file = path.join(c.dir, 'deleted.ndjson');
   if (!fs.existsSync(file)) return null;
-  const lines = fs.readFileSync(file, 'utf8').split('\n');
+  const lines = readLines(file);
   for (let i = lines.length - 1; i >= 0; i--) {
-    if (!lines[i].trim()) continue;
     try {
       const rec = JSON.parse(lines[i]);
       if (rec.id !== msgId) continue;
       if (!rec.media || !rec.media.file || !fs.existsSync(rec.media.file)) return null;
-      const b64 = fs.readFileSync(rec.media.file).toString('base64');
-      return { dataUrl: `data:${rec.media.mimetype || 'application/octet-stream'};base64,${b64}`, path: rec.media.file, mimetype: rec.media.mimetype };
+      const buffer = sec.openBuffer(fs.readFileSync(rec.media.file));
+      if (!buffer) return null;
+      // `buffer` e o conteudo ja decifrado: o arquivo em disco nao serve a quem exporta
+      return { dataUrl: `data:${rec.media.mimetype || 'application/octet-stream'};base64,${buffer.toString('base64')}`, buffer, path: rec.media.file, mimetype: rec.media.mimetype };
     } catch (_) {}
   }
   return null;
@@ -350,8 +443,7 @@ function readLatest(file) {
   if (!fs.existsSync(file)) return [];
   try {
     const latest = new Map();
-    for (const line of fs.readFileSync(file, 'utf8').split('\n')) {
-      if (!line.trim()) continue;
+    for (const line of readLines(file)) {
       const rec = JSON.parse(line);
       if (rec && rec.id) latest.set(rec.id, rec);
     }
@@ -364,9 +456,8 @@ function pruneFile(file, cutoff) {
   try {
     const kept = [];
     const seen = new Set();
-    const lines = fs.readFileSync(file, 'utf8').split('\n');
+    const lines = readLines(file);
     for (let i = lines.length - 1; i >= 0; i--) {
-      if (!lines[i].trim()) continue;
       try {
         const rec = JSON.parse(lines[i]);
         if (seen.has(rec.id)) continue;
@@ -374,7 +465,9 @@ function pruneFile(file, cutoff) {
         if ((rec.deletedAt || rec.t || 0) >= cutoff) kept.unshift(rec);
       } catch (_) {}
     }
-    fs.writeFileSync(file, kept.map((r) => JSON.stringify(r)).join('\n') + (kept.length ? '\n' : ''), 'utf8');
+    // Linha que nao abriu seria descartada pela reescrita: nesse caso nao toca no arquivo
+    if (lines.lost) return kept;
+    sec.writeFileAtomic(file, kept.map((r) => sec.sealText(JSON.stringify(r))).join('\n') + (kept.length ? '\n' : ''));
     return kept;
   } catch (err) {
     console.warn('[msgdb] prune falhou:', err.message);
@@ -387,6 +480,7 @@ function clear(accountId) {
   flush(c);
   c.index.clear();
   c.tokens.clear();
+  c.deleted.clear();
   c.order.length = 0;
   for (const f of ['recent.ndjson', 'deleted.ndjson']) {
     try { fs.unlinkSync(path.join(c.dir, f)); } catch (_) {}
