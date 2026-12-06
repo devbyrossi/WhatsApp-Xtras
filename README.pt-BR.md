@@ -9,9 +9,10 @@
   <p>Um cliente desktop para WhatsApp Web com múltiplas contas, produtividade, privacidade, personalização e muito mais.</p>
 
   <p>
-    <img src="https://img.shields.io/badge/Electron-33-47848F?style=for-the-badge&logo=electron&logoColor=white" alt="Electron 33">
+    <img src="https://img.shields.io/badge/Electron-45-47848F?style=for-the-badge&logo=electron&logoColor=white" alt="Electron 45">
     <img src="https://img.shields.io/badge/Windows-10%20%7C%2011-0078D4?style=for-the-badge&logo=windows11&logoColor=white" alt="Windows 10 e 11">
     <img src="https://img.shields.io/badge/Linux-AppImage%20%7C%20DEB%20%7C%20RPM-FCC624?style=for-the-badge&logo=linux&logoColor=black" alt="Linux">
+    <img src="https://img.shields.io/badge/macOS-Apple%20Silicon%20%7C%20Intel-000000?style=for-the-badge&logo=apple&logoColor=white" alt="macOS">
     <img src="https://img.shields.io/badge/Licen%C3%A7a-MIT-25D366?style=for-the-badge" alt="Licença MIT">
   </p>
 
@@ -19,6 +20,7 @@
     <a href="#-destaques">Destaques</a> •
     <a href="#-instalação">Instalação</a> •
     <a href="#-idiomas">Idiomas</a> •
+    <a href="#-segurança">Segurança</a> •
     <a href="#-atalhos">Atalhos</a> •
     <a href="#-contribuindo">Contribuindo</a>
   </p>
@@ -49,7 +51,8 @@ As configurações, sessões e dados extras do Xtra ficam armazenados localmente
 | 🔔 | **Notificações inteligentes** | Popup com resposta rápida e sons diferentes para contatos, grupos e avisos. |
 | 🎨 | **Personalização** | Temas, papel de parede, tamanho da fonte, zoom e CSS personalizado. |
 | 🌍 | **Multilíngue** | Detecção do sistema, seleção manual e catálogos JSON fáceis de traduzir. |
-| 🪟 | **Integração desktop** | Bandeja do sistema, atalhos globais, atualização e instaladores para Windows e Linux. |
+| 🪟 | **Integração desktop** | Bandeja do sistema, atalhos globais, atualização e instaladores para **Windows, Linux e macOS**. |
+| 🔐 | **Segurança** | Views do WhatsApp em sandbox, IPC validado e dados criptografados em repouso. Veja [Segurança](#-segurança). |
 
 ## 🧰 Recursos
 
@@ -225,6 +228,19 @@ Edite o novo catálogo, preencha `$meta` e traduza todos os valores sem alterar 
 | `Ctrl + L` | Bloquear o aplicativo |
 | `Ctrl + ,` | Abrir as preferências |
 
+## 🔐 Segurança
+
+O WhatsApp Xtra roda a página do WhatsApp Web dentro do Electron, então trata essa página como não confiável:
+
+- **Renderizador em sandbox** em todas as views do WhatsApp e nas janelas de chamada; o preload recebe o que precisa do processo principal.
+- **IPC validado**: todo canal que toca o sistema é conferido no processo principal. A página não consegue abrir caminhos arbitrários, abrir links que não sejam web, alterar configurações privilegiadas nem apagar o histórico sem confirmação.
+- **Navegação por host exato**, permissões (câmera, microfone, tela e área de transferência) só para o WhatsApp e janelas locais que não navegam para fora.
+- **Criptografia em repouso** (AES-256-GCM, chave protegida pelo cofre do sistema) e PIN de bloqueio conferido no processo principal, com limite de tentativas.
+- **Exportações seguras para abrir**: células de CSV que parecem fórmula são neutralizadas e o HTML exportado leva uma CSP restrita.
+- **Electron 45** atual (Chromium 156); dependências de produção sem vulnerabilidades conhecidas (`npm audit --omit=dev`).
+
+Os instaladores ainda não têm assinatura digital, então o SmartScreen do Windows e o Gatekeeper do macOS avisam na primeira execução. Encontrou uma vulnerabilidade? Leia o [`SECURITY.md`](./SECURITY.md) e reporte de forma privada.
+
 ## 🗂️ Dados do aplicativo
 
 O WhatsApp Xtra mantém sessões, preferências e histórico fora da pasta de instalação. Isso permite atualizar ou reinstalar o aplicativo sem perder as configurações.
@@ -233,6 +249,7 @@ O WhatsApp Xtra mantém sessões, preferências e histórico fora da pasta de in
 |---|---|
 | Windows | `%APPDATA%\WhatsApp Xtra` |
 | Linux | `~/.config/WhatsApp Xtra` |
+| macOS | `~/Library/Application Support/WhatsApp Xtra` |
 
 Antes de apagar esses diretórios, feche completamente o aplicativo. Se os dados forem importantes, faça uma cópia de segurança primeiro.
 

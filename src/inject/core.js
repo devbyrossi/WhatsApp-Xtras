@@ -133,19 +133,21 @@ const U = WXtra.u = {
    * que sobra depois da limpeza (elementos ativos, on*=, javascript:) e adotado.
    */
   safeHtml(markup) {
-    const tpl = document.createElement('template');
-    tpl.innerHTML = String(markup == null ? '' : markup);
-    tpl.content.querySelectorAll('script,iframe,object,embed,link,meta,base,form,style').forEach((n) => n.remove());
-    tpl.content.querySelectorAll('*').forEach((n) => {
-      for (const a of Array.from(n.attributes)) {
-        const name = a.name.toLowerCase();
-        const val = String(a.value).trim().toLowerCase();
+    // DOMParser: documento inerte (nada executa), sem atribuir innerHTML a elemento vivo
+    const doc = new DOMParser().parseFromString('<body>' + String(markup == null ? '' : markup), 'text/html');
+    doc.body.querySelectorAll('script,iframe,object,embed,link,meta,base,form,style').forEach((n) => n.remove());
+    doc.body.querySelectorAll('*').forEach((n) => {
+      for (const attr of Array.from(n.attributes)) {
+        const name = attr.name.toLowerCase();
+        const val = String(attr.value).trim().toLowerCase();
         if (name.startsWith('on') || ((name === 'href' || name === 'xlink:href' || name === 'src') && /^(javascript|data:text\/html)/.test(val))) {
-          n.removeAttribute(a.name);
+          n.removeAttribute(attr.name);
         }
       }
     });
-    return tpl.content;
+    const frag = document.createDocumentFragment();
+    while (doc.body.firstChild) frag.appendChild(document.adoptNode(doc.body.firstChild));
+    return frag;
   },
 
   sleep: (ms) => new Promise((r) => setTimeout(r, ms)),
