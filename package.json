@@ -26,7 +26,8 @@
     "i18n:new": "node scripts/create-locale.js",
     "dist:linux": "electron-builder --linux",
     "dist:all": "electron-builder --win --linux",
-    "postinstall": "node scripts/gen-assets.js && node scripts/gen-sounds.js"
+    "postinstall": "node scripts/gen-assets.js && node scripts/gen-sounds.js",
+    "test": "node scripts/check-privacy.js"
   },
   "devDependencies": {
     "electron": "^33.0.0",

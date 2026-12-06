@@ -271,7 +271,7 @@ function register({ store, windows, scheduler, msgdb, sounds, browser, isDev }) 
     if (!m) return fail(t('errors.mediaNotFound'));
     const r = await dialog.showSaveDialog({ defaultPath: filename || path.basename(m.path) });
     if (r.canceled) return ok(null);
-    fs.copyFileSync(m.path, r.filePath);
+    fs.writeFileSync(r.filePath, m.buffer); // o arquivo em disco esta cifrado
     return ok(r.filePath);
   });
 
@@ -430,6 +430,7 @@ function register({ store, windows, scheduler, msgdb, sounds, browser, isDev }) 
       title: payload.title,
       body: payload.body,
       avatar: payload.avatar,
+      avatarUrl: payload.avatarUrl,
       isGroup: payload.isGroup,
       thumb: payload.thumb,
       time: payload.time

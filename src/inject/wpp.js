@@ -407,6 +407,19 @@ WA.authorName = function (id) {
   return String(id).split('@')[0];
 };
 
+/**
+ * URL da foto no cache de miniaturas do WhatsApp (a mesma da lista de
+ * conversas). Leitura sincrona: nao depende de rede nem de prazo, entao serve
+ * para a notificacao. Quem precisa do arquivo baixa por fora (processo main).
+ */
+WA.profilePicUrl = function (chatId) {
+  try {
+    const store = WA.store('ProfilePicThumbStore');
+    const model = store && store.get ? store.get(chatId) : null;
+    return (model && (model.img || model.imgFull)) || '';
+  } catch (_) { return ''; }
+};
+
 WA.getProfilePic = async function (chatId) {
   if (!chatId) return '';
   if (WA._picCache.has(chatId)) return WA._picCache.get(chatId);

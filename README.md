@@ -96,6 +96,7 @@ Settings, sessions and Xtra data are stored locally on your computer. The projec
 - **Ghost mode:** control read receipts, online presence and typing indicator.
 - Blur messages, chat list, photos and names.
 - Password lock.
+- Local data (message history, media, schedules, notes, labels, saved PIN) is encrypted at rest with AES-256-GCM; the key is protected by the OS vault (Windows DPAPI, macOS Keychain, Linux libsecret). Without a vault the app warns and stores plain text.
 - Global notification pause and per-account mute.
 
 </details>

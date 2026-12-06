@@ -11,6 +11,7 @@
 const fs = require('fs');
 const path = require('path');
 const { app } = require('electron');
+const sec = require('./crypto');
 
 const DEFAULTS = {
   localeInitialized: false,
@@ -135,9 +136,19 @@ const DEFAULTS = {
   bulkHistory: []
 };
 
+/**
+ * Dados pessoais: contas (telefone/foto), agendamentos, notas, etiquetas por
+ * conversa, sons por contato (a chave e o numero) e historico de envios. Vao
+ * cifrados no arquivo. O restante (tema, idioma...) fica legivel porque algumas
+ * preferencias precisam ser lidas antes do `ready`, quando o cofre do sistema
+ * ainda nao abre — por isso a decifragem e um passo a parte (`unlock`).
+ */
+const SENSITIVE = ['accounts', 'scheduled', 'notes', 'chatLabels', 'bulkHistory', 'contactSounds', 'pinned'];
+
 class Store {
   constructor(file) {
     this.file = file;
+    this._sealed = {};  // chave -> bloco cifrado ainda nao aberto
     this.data = this._load();
     this._timer = null;
   }
@@ -149,10 +160,44 @@ class Store {
       // Existing installations already contain user-owned account/reply text;
       // never replace it with localized seed content during an upgrade.
       if (parsed.localeInitialized === undefined) parsed.localeInitialized = true;
+      this._takeSealed(parsed);
       return migrate(deepMerge(clone(DEFAULTS), parsed));
     } catch (_) {
       return clone(DEFAULTS);
     }
+  }
+
+  /** Separa os blocos cifrados do resto; ate o unlock valem os padroes. */
+  _takeSealed(parsed) {
+    for (const k of SENSITIVE) {
+      if (parsed[k] && typeof parsed[k] === 'object' && typeof parsed[k].$enc === 'string') {
+        this._sealed[k] = parsed[k].$enc;
+        delete parsed[k];
+      }
+    }
+    const pin = parsed.settings && parsed.settings.lockPin;
+    if (typeof pin === 'string' && sec.isSealedText(pin)) {
+      this._sealed.lockPin = pin;
+      parsed.settings.lockPin = '';
+    }
+  }
+
+  /**
+   * Abre os dados cifrados. Chamar uma vez, logo no `ready`. Sem cofre do
+   * sistema nada e cifrado (e o que ja estava cifrado continua intocado).
+   */
+  unlock() {
+    sec.init();
+    for (const k of Object.keys(this._sealed)) {
+      const plain = sec.openText(this._sealed[k]);
+      if (plain == null) continue; // chave ilegivel: preserva o bloco como esta
+      try {
+        if (k === 'lockPin') this.data.settings.lockPin = plain;
+        else this.data[k] = JSON.parse(plain);
+        delete this._sealed[k];
+      } catch (_) {}
+    }
+    this.save(); // dados antigos em texto puro passam a ser gravados cifrados
   }
 
   get(keyPath, fallback) {
@@ -201,12 +246,22 @@ class Store {
     clearTimeout(this._timer);
     try {
       fs.mkdirSync(path.dirname(this.file), { recursive: true });
-      const tmp = this.file + '.tmp';
-      fs.writeFileSync(tmp, JSON.stringify(this.data, null, 2), 'utf8');
-      fs.renameSync(tmp, this.file);
+      sec.writeFileAtomic(this.file, JSON.stringify(this._serialize(), null, 2));
     } catch (err) {
       console.error('[store] falha ao salvar:', err.message);
     }
+  }
+
+  /** O que vai para o disco: sensivel cifrado; o que nao abriu volta como estava. */
+  _serialize() {
+    const out = Object.assign({}, this.data, { settings: Object.assign({}, this.data.settings) });
+    for (const k of SENSITIVE) {
+      if (this._sealed[k]) out[k] = { $enc: this._sealed[k] };
+      else if (sec.enabled()) out[k] = { $enc: sec.sealText(JSON.stringify(this.data[k])) };
+    }
+    if (this._sealed.lockPin) out.settings.lockPin = this._sealed.lockPin;
+    else if (sec.enabled() && out.settings.lockPin) out.settings.lockPin = sec.sealText(String(out.settings.lockPin));
+    return out;
   }
 
   exportTo(dest) {

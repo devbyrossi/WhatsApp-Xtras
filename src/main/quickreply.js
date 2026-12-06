@@ -16,9 +16,37 @@
  * cada mudanca; o renderer so desenha. A altura da janela acompanha o conteudo
  * — janela transparente maior que o conteudo capturaria cliques em area vazia.
  */
-const { BrowserWindow, screen, ipcMain } = require('electron');
+const { BrowserWindow, screen, ipcMain, net } = require('electron');
 const path = require('path');
 const i18n = require('../shared/i18n');
+
+// ------------------------------------------------------------------ avatar
+// A janela do popup so aceita imagem `data:` (CSP) e a foto do WhatsApp e uma
+// URL assinada de pps.whatsapp.net. Baixamos aqui, no main, e entregamos pronto.
+const avatarCache = new Map();     // url -> data URL
+const avatarPending = new Map();   // url -> Promise (uma busca por URL)
+const AVATAR_MAX = 512 * 1024;
+
+function resolveAvatar(url) {
+  if (avatarCache.has(url)) return Promise.resolve(avatarCache.get(url));
+  if (avatarPending.has(url)) return avatarPending.get(url);
+  const job = (async () => {
+    // So o CDN do WhatsApp: a URL vem da pagina, nao e confiavel por si so
+    const u = new URL(url);
+    if (u.protocol !== 'https:' || !/(^|\.)whatsapp\.net$/.test(u.hostname)) return '';
+    const res = await net.fetch(url, { signal: AbortSignal.timeout(5000) });
+    if (!res.ok) return '';
+    const buf = Buffer.from(await res.arrayBuffer());
+    if (!buf.length || buf.length > AVATAR_MAX) return '';
+    const mime = (res.headers.get('content-type') || 'image/jpeg').split(';')[0];
+    const data = `data:${mime};base64,${buf.toString('base64')}`;
+    avatarCache.set(url, data);
+    if (avatarCache.size > 100) avatarCache.delete(avatarCache.keys().next().value);
+    return data;
+  })().catch(() => '').finally(() => avatarPending.delete(url)); // falha nao fica em cache: tenta na proxima
+  avatarPending.set(url, job);
+  return job;
+}
 
 const ROOT = path.join(__dirname, '..', '..');
 const WIDTH = 392;
@@ -203,6 +231,7 @@ function show(payload) {
     existing.messages = previous.concat(message).slice(-4);
     existing.body = message.body;
     if (payload.avatar) existing.avatar = payload.avatar;
+    else if (!existing.avatar && avatarCache.has(payload.avatarUrl)) existing.avatar = avatarCache.get(payload.avatarUrl);
     // A miniatura e sempre a da ultima mensagem: limpa se a nova nao tiver
     existing.thumb = payload.thumb || '';
     existing.time = message.time;
@@ -220,7 +249,7 @@ function show(payload) {
       chatId: payload.chatId,
       title: payload.title || i18n.t('notification.newMessage'),
       body: message.body,
-      avatar: payload.avatar || '',
+      avatar: payload.avatar || avatarCache.get(payload.avatarUrl) || '',
       thumb: message.thumb,
       time: message.time,
       messages: [message],
@@ -242,6 +271,7 @@ function show(payload) {
     render();
     position();
     w.showInactive();
+    fillAvatar(payload.avatarUrl, account, payload.chatId);
     return true;
   } catch (err) {
     // Se a janela auxiliar falhar, o chamador mostra o toast nativo em vez de
@@ -249,6 +279,19 @@ function show(payload) {
     console.warn('[quickreply] exibicao falhou:', err.message);
     return false;
   }
+}
+
+/** Card ja na tela sem foto: busca e atualiza quando chegar (nao atrasa o aviso). */
+function fillAvatar(url, accountId, chatId) {
+  if (!url) return;
+  const item = items.find((i) => i.chatId === chatId && i.accountId === accountId);
+  if (!item || item.avatar) return;
+  resolveAvatar(url).then((data) => {
+    const again = items.find((i) => i.id === item.id);
+    if (!data || !again || again.avatar) return;
+    again.avatar = data;
+    render();
+  });
 }
 
 function render() {

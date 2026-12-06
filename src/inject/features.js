@@ -281,7 +281,8 @@ F.notify = function ({ title, body, chatId, soundChatIds, chatMuted, isGroup, av
     // particular, uma conversa pode alternar entre @lid e @c.us; o som do
     // contato deve acompanhar a conversa, nao o formato do identificador.
     soundChatIds: Array.from(new Set((soundChatIds || [chatId]).filter(Boolean))),
-    avatar: avatar || '', thumb: thumb || '', time: Number(time) || Date.now()
+    avatar: avatar || '', avatarUrl: avatar ? '' : WA.profilePicUrl(chatId),
+    thumb: thumb || '', time: Number(time) || Date.now()
   });
 
   if (keyword) UI.toast(`Palavra-chave "${keyword}" em ${title}`, 'warn', 6000);
@@ -701,7 +702,9 @@ F.initRecorder = function () {
   // conversa, sincronizar) — e isso enchia o banco de mensagens de anos atras,
   // bagunçando os relatorios. Aqui so entra o que e recente de fato; a
   // indexacao do historico continua sendo feita de proposito em outro ponto.
-  const LIVE_WINDOW = 24 * 3600 * 1000;
+  // 3 dias cobre o prazo em que o WhatsApp ainda deixa apagar para todos; mensagem
+  // que chegou com o app fechado entra aqui e nao se perde.
+  const LIVE_WINDOW = 3 * 24 * 3600 * 1000;
   try {
     const MsgStore = WA.store('MsgStore');
     if (MsgStore && MsgStore.on && !F._msgStoreHooked) {

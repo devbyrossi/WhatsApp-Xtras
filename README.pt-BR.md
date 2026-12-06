@@ -89,6 +89,7 @@ As configurações, sessões e dados extras do Xtra ficam armazenados localmente
 - Desfoque de mensagens, lista de conversas, fotos e nomes.
 - Limpeza automática de informações quando a janela perde o foco.
 - Bloqueio do aplicativo por senha.
+- Dados locais (histórico, mídias, agendamentos, notas, etiquetas e PIN) são criptografados em repouso com AES-256-GCM; a chave fica protegida pelo cofre do sistema (DPAPI no Windows, Keychain no macOS, libsecret no Linux). Sem cofre, o app avisa e grava em texto puro.
 - Pausa geral de notificações e silenciamento por conta.
 
 </details>

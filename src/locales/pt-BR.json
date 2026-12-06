@@ -82,6 +82,7 @@
     "redo": "Refazer",
     "cut": "Recortar",
     "copy": "Copiar",
+    "copyImage": "Copiar imagem",
     "paste": "Colar",
     "selectAll": "Selecionar tudo",
     "findInChat": "Buscar na conversa",

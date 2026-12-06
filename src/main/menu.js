@@ -32,7 +32,19 @@ function blockMenuBarKey() {
  */
 function attachSpellCheckMenu(wc) {
   wc.on('context-menu', (_event, params) => {
-    if (!params.isEditable) return;
+    // Fora de campos de texto: so imagem e texto selecionado. O WhatsApp so
+    // oferece "baixar"; copiar para a area de transferencia nao existia.
+    if (!params.isEditable) {
+      const extra = [];
+      if (params.mediaType === 'image') {
+        extra.push({ label: t('menu.copyImage'), click: () => wc.copyImageAt(params.x, params.y) });
+      }
+      if (params.selectionText && params.selectionText.trim()) {
+        extra.push({ role: 'copy', label: t('menu.copy') });
+      }
+      if (extra.length) Menu.buildFromTemplate(extra).popup({ window: BrowserWindow.fromWebContents(wc) || undefined });
+      return;
+    }
     const items = [];
 
     if (params.misspelledWord) {

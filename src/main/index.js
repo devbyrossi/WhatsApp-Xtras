@@ -93,6 +93,8 @@ app.on('second-instance', () => {
 });
 
 app.whenReady().then(async () => {
+  // Abre os dados cifrados antes de qualquer leitura de contas/agendamentos
+  store.unlock();
   // `getPreferredSystemLanguages()` representa a preferencia de interface do
   // usuario melhor que o formato regional. Um argumento de desenvolvimento ou
   // uma escolha persistida vencem a deteccao automatica.
