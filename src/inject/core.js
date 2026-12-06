@@ -123,7 +123,10 @@ const U = WXtra.u = {
     }
     for (const c of [].concat(children || [])) {
       if (c == null) continue;
-      n.appendChild(typeof c === 'string' ? document.createTextNode(WXtra.ts(c)) : c);
+      // So um No de verdade entra como no; qualquer outra coisa (texto de erro,
+      // nome de contato...) vira nodo de TEXTO, nunca HTML.
+      if (c instanceof Node) n.appendChild(c);
+      else n.appendChild(document.createTextNode(WXtra.ts(String(c))));
     }
     return n;
   },
