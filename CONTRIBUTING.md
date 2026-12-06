@@ -13,7 +13,7 @@ npm run dev
 
 ## Antes de abrir um pull request
 
-- `npm run i18n:check` precisa passar. Textos novos da interface vão para `src/locales/`.
+- `npm test` e `npm run i18n:check` precisam passar. Textos novos da interface vão para `src/locales/`.
 - Teste com `npm run dev` e descreva no PR o que mudou e como validar.
 - Um assunto por PR. Commits pequenos e com mensagem clara.
 

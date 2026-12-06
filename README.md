@@ -6,12 +6,13 @@
   <h1>WhatsApp Xtra</h1>
 
   <p><strong>Your WhatsApp, with real extra features.</strong></p>
-  <p>An open source desktop client for WhatsApp Web with multiple accounts, productivity tools, privacy controls, reports and full customization.</p>
+  <p>An open source desktop client for WhatsApp Web for **Windows, Linux and macOS**, with multiple accounts, productivity tools, privacy controls, reports and full customization.</p>
 
   <p>
-    <img src="https://img.shields.io/badge/Electron-33-47848F?style=for-the-badge&logo=electron&logoColor=white" alt="Electron 33">
+    <img src="https://img.shields.io/badge/Electron-45-47848F?style=for-the-badge&logo=electron&logoColor=white" alt="Electron 45">
     <img src="https://img.shields.io/badge/Windows-10%20%7C%2011-0078D4?style=for-the-badge&logo=windows11&logoColor=white" alt="Windows 10 and 11">
     <img src="https://img.shields.io/badge/Linux-AppImage%20%7C%20DEB%20%7C%20RPM-FCC624?style=for-the-badge&logo=linux&logoColor=black" alt="Linux">
+    <img src="https://img.shields.io/badge/macOS-Apple%20Silicon%20%7C%20Intel-000000?style=for-the-badge&logo=apple&logoColor=white" alt="macOS">
     <img src="https://img.shields.io/badge/License-MIT-25D366?style=for-the-badge" alt="MIT License">
   </p>
 
@@ -19,6 +20,7 @@
     <a href="#-highlights">Highlights</a> •
     <a href="#-installation">Installation</a> •
     <a href="#-languages">Languages</a> •
+    <a href="#-security">Security</a> •
     <a href="#%EF%B8%8F-shortcuts">Shortcuts</a> •
     <a href="#-contributing">Contributing</a>
   </p>
@@ -49,6 +51,8 @@ Settings, sessions and Xtra data are stored locally on your computer. The projec
 | 🔔 | **Smart notifications** | Quick-reply popup and different sounds for contacts, groups and alerts. |
 | 🎨 | **Customization** | Themes, wallpaper, font size, zoom and custom CSS. |
 | 🌍 | **Multilingual** | System detection, manual selection and easy-to-translate JSON catalogs. |
+| 🖥️ | **Desktop integration** | System tray, global shortcuts, auto-update and installers for **Windows, Linux and macOS**. |
+| 🔐 | **Security** | Sandboxed web views, validated IPC, data encrypted at rest. See [Security](#-security). |
 
 ## 🧰 Features
 
@@ -217,6 +221,19 @@ Full guide: [`src/locales/README.md`](./src/locales/README.md).
 | `Ctrl + L` | Lock the app |
 | `Ctrl + ,` | Preferences |
 
+## 🔐 Security
+
+WhatsApp Xtra runs the WhatsApp Web page inside Electron, so the app treats that page as untrusted:
+
+- **Sandboxed renderer** for every WhatsApp view and call window; the preload gets what it needs from the main process.
+- **Validated IPC**: every channel that touches the system is checked in the main process. The page cannot open arbitrary paths, run non-web links, change privileged settings, or wipe history without a confirmation.
+- **Exact-host navigation rules**, permissions (camera, microphone, screen, clipboard) only for WhatsApp, and local windows that cannot navigate away.
+- **Encryption at rest** (AES-256-GCM, key protected by the OS vault) and a lock PIN that is verified in the main process with rate limiting.
+- **Exports are safe to open**: CSV cells that look like formulas are neutralized and exported HTML carries a strict CSP.
+- Current **Electron 45** (Chromium 156); production dependencies have no known vulnerabilities (`npm audit --omit=dev`).
+
+Release builds are not code-signed yet, so Windows SmartScreen and macOS Gatekeeper warn on first launch. Found a vulnerability? Please read [`SECURITY.md`](./SECURITY.md) and report it privately.
+
 ## 🗂️ App data
 
 Sessions, preferences and history live outside the install folder, so updating or reinstalling keeps your settings.
@@ -225,6 +242,7 @@ Sessions, preferences and history live outside the install folder, so updating o
 |---|---|
 | Windows | `%APPDATA%\WhatsApp Xtra` |
 | Linux | `~/.config/WhatsApp Xtra` |
+| macOS | `~/Library/Application Support/WhatsApp Xtra` |
 
 <details>
 <summary><strong>Project structure</strong></summary>
