@@ -271,7 +271,7 @@ F.initNotifications = function () {
 };
 
 /** Monta e envia uma notificacao ao processo principal. */
-F.notify = function ({ title, body, chatId, soundChatIds, chatMuted, isGroup, avatar, thumb, time }) {
+F.notify = function ({ title, body, chatId, soundChatIds, chatMuted, isGroup, avatar, avatarUrl, thumb, time }) {
   const s = WXtra.settings();
   const text = `${title || ''} ${body || ''}`.toLowerCase();
   const keyword = (s.keywordAlerts || []).find((k) => k && text.includes(String(k).toLowerCase())) || null;
@@ -282,7 +282,7 @@ F.notify = function ({ title, body, chatId, soundChatIds, chatMuted, isGroup, av
     // particular, uma conversa pode alternar entre @lid e @c.us; o som do
     // contato deve acompanhar a conversa, nao o formato do identificador.
     soundChatIds: Array.from(new Set((soundChatIds || [chatId]).filter(Boolean))),
-    avatar: avatar || '', avatarUrl: avatar ? '' : WA.profilePicUrl(chatId),
+    avatar: avatar || '', avatarUrl: avatarUrl || (avatar ? '' : WA.profilePicUrl(chatId)),
     thumb: thumb || '', time: Number(time) || Date.now()
   });
 
@@ -332,22 +332,22 @@ F.initWppNotifications = function () {
         Promise.resolve().then(task).catch(() => ''),
         new Promise((resolve) => setTimeout(() => resolve(''), ms))
       ]);
-      const [avatar, thumb, phone] = await Promise.all([
-        within(() => WA.getProfilePic(chatId), 700),
+      const [avatarUrl, thumb, phone] = await Promise.all([
+        within(() => WA.profilePicUrlAsync(chatId), 900),
         within(() => WA.getThumb(idOf(msg.id), msg.type), 700),
         isGroup ? Promise.resolve('') : within(() => WA.getPhoneNumber(chatId), 400)
       ]);
       const soundChatIds = [incomingChatId, chatId];
       if (phone) soundChatIds.push(phone + '@c.us', phone + '@s.whatsapp.net');
 
-      const senderName = isGroup ? (msg.notifyName || '') : '';
+      const senderName = isGroup ? WA.authorName(idOf(msg.author), msg.notifyName || '') : '';
       const label = TYPE_LABEL[msg.type];
       const body = (label ? label + (msg.caption ? ': ' + msg.caption : '') : (msg.body || ''));
 
       F.notify({
         title: chatName || String(chatId).split('@')[0],
         body: (senderName ? senderName + ': ' : '') + body,
-        chatId, soundChatIds, chatMuted: muted, isGroup, avatar, thumb,
+        chatId, soundChatIds, chatMuted: muted, isGroup, avatarUrl, thumb,
         time: Number(msg.timestamp) ? Number(msg.timestamp) * 1000 : Date.now()
       });
     } catch (err) { console.warn('[WA X] notify', err); }

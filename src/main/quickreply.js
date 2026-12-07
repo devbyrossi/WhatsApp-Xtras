@@ -344,6 +344,11 @@ function dismiss(id) {
   position();
 }
 
+/** O usuario abriu a conversa no app: o card dela some. */
+function dismissChat(accountId, chatId) {
+  for (const i of items.filter((x) => x.chatId === chatId && x.accountId === accountId)) dismiss(i.id);
+}
+
 function hideAll() {
   for (const t of timers.values()) clearTimeout(t);
   timers.clear();
@@ -359,4 +364,4 @@ function destroy() {
   win = null;
 }
 
-module.exports = { init, show, hide: hideAll, destroy };
+module.exports = { init, show, hide: hideAll, dismissChat, destroy };

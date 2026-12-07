@@ -59,7 +59,7 @@ const INVOKE_ALLOW = new Set([
 ]);
 
 const SEND_ALLOW = new Set([
-  'wa:notification', 'wa:badge', 'wa:toast', 'wa:ready', 'wa:ui-ready', 'wa:profile',
+  'wa:notification', 'wa:badge', 'wa:toast', 'wa:ready', 'wa:ui-ready', 'wa:profile', 'wa:chat-seen',
   'clipboard:write', 'wa:job-result', 'db:put', 'db:media',
   'quick:send-result', 'quick:mute-result'
 ]);
@@ -74,6 +74,7 @@ window.addEventListener('message', async (ev) => {
     const acc = getAccountId();
     if (d.channel === 'wa:badge') ipcRenderer.send(d.channel, { accountId: acc, count: d.payload });
     else if (d.channel === 'wa:ready') ipcRenderer.send(d.channel, { accountId: acc, ready: !!d.payload });
+    else if (d.channel === 'wa:chat-seen') ipcRenderer.send(d.channel, { accountId: acc, chatId: String(d.payload || '') });
     else if (d.channel === 'wa:ui-ready') ipcRenderer.send(d.channel, { accountId: acc });
     else if (d.channel === 'wa:profile') ipcRenderer.send(d.channel, Object.assign({ accountId: acc }, d.payload));
     else if (d.channel === 'db:put' || d.channel === 'db:media') {
