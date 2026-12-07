@@ -396,15 +396,16 @@ WA.formatPhone = function (raw) {
 };
 
 /** Nome de quem escreveu — em grupo, o id sozinho nao diz nada. */
-WA.authorName = function (id) {
-  if (!id) return '';
+WA.authorName = function (id, fallback) {
+  if (!id) return fallback || '';
   try {
     const store = WA.store('ContactStore');
     const contact = store && store.get ? store.get(id) : null;
     const name = contact && (contact.name || contact.pushname || contact.formattedName);
     if (name) return name;
   } catch (_) {}
-  return String(id).split('@')[0];
+  // Sem contato salvo: o nome que a pessoa usa no proprio WhatsApp
+  return fallback || String(id).split('@')[0];
 };
 
 /**
@@ -418,6 +419,28 @@ WA.profilePicUrl = function (chatId) {
     const model = store && store.get ? store.get(chatId) : null;
     return (model && (model.img || model.imgFull)) || '';
   } catch (_) { return ''; }
+};
+
+/**
+ * URL da foto para a notificacao. Tenta o cache sincrono (miniatura e
+ * contato do chat) e, se a foto ainda nao foi carregada, pede ao WhatsApp.
+ */
+WA.profilePicUrlAsync = async function (chatId) {
+  const quick = WA.profilePicUrl(chatId);
+  if (quick) return quick;
+  try {
+    const cs = WA.store('ChatStore');
+    const chat = cs && cs.get ? cs.get(chatId) : null;
+    const thumb = chat && chat.contact && chat.contact.profilePicThumb;
+    const u = thumb && (thumb.img || thumb.imgFull);
+    if (u) return u;
+  } catch (_) {}
+  try {
+    if (WA.hasWPP() && window.WPP.contact && window.WPP.contact.getProfilePictureUrl) {
+      return (await window.WPP.contact.getProfilePictureUrl(chatId)) || '';
+    }
+  } catch (_) {}
+  return '';
 };
 
 WA.getProfilePic = async function (chatId) {

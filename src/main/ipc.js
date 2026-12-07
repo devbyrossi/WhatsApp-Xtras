@@ -567,6 +567,8 @@ function register({ store, windows, scheduler, msgdb, sounds, browser, isDev }) 
   });
 
   // A interface do WhatsApp terminou de montar: pode sair de tras do splash.
+  ipcMain.on('wa:chat-seen', (_e, { accountId, chatId }) => require('./quickreply').dismissChat(accountId, chatId));
+
   ipcMain.on('wa:ui-ready', (_e, { accountId }) => windows.revealAccount(accountId));
 
   /** Foto/numero da conta, usados para identificar a origem dos avisos. */

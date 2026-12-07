@@ -374,8 +374,21 @@ WXtra.on('wa:deleted-added', () => {
   if (UI.activeTab === 'deleted' && UI.panel.classList.contains('wx-open')) UI.refreshTab();
 });
 
+// Conversa aberta e visivel: o card de notificacao dela perde o sentido
+let lastSeenChat = null;
+function reportSeen() {
+  if (!WXtra.state.windowFocused) return;
+  const id = WA.getActiveChatIdDom();
+  if (!id || id === lastSeenChat) return;
+  lastSeenChat = id;
+  WXtra.send('wa:chat-seen', id);
+}
+U.every(reportSeen, 800);
+
 WXtra.on('wa:window-focus', (focused) => {
   WXtra.state.windowFocused = !!focused;
+  lastSeenChat = null;
+  if (focused) setTimeout(reportSeen, 150);
   F.applyPrivacy();
 });
 
